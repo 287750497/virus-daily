@@ -112,11 +112,42 @@ def send(t, text, high_only):
         return post_json("https://www.pushplus.plus/send",
                          {"token": addr.strip(), "title": "毒情日报", "content": text, "template": "txt"})
     if typ == "openclaw":
-        url = addr.rstrip("/")
-        if not url.endswith(("send", "message")):
-            url += "/send"
-        return post_json(url, {"target": at, "message": text},
-                         {"authorization": f"Bearer {secret}"} if secret else None)
+        return openclaw_send(t, text)
+
+
+def openclaw_send(t, text):
+    """个人微信推送。两种桥：
+    - 常驻桥：addr 直接是 http(s) 桥地址，POST /send + Bearer secret
+    - instabox 免费档桥：addr 是桥地址，另配 wake=MACHINE（instabox 机器名/id），
+      先跑 bridge/weixin_bridge.sh 唤醒→发→睡；本函数只负责直连（唤醒由外层做）。"""
+    addr = t.get("addr", "").rstrip("/")
+    secret = t.get("secret", "")
+    at = t.get("at", "")
+    wake = str(t.get("wake") or os.environ.get("OPENCLAW_WAKE_MACHINE") or "").strip()
+    if wake:
+        import subprocess
+        env = dict(os.environ, MACHINE=wake, BRIDGE_URL=addr,
+                   BRIDGE_TOKEN=secret, TARGET=at)
+        msg_file = os.path.join(ROOT, "data", ".wx_msg.txt")
+        with open(msg_file, "w", encoding="utf-8") as f:
+            f.write(text)
+        env["MESSAGE_FILE"] = msg_file
+        script = os.path.join(ROOT, "bridge", "weixin_bridge.sh")
+        log(f"instabox 唤醒推送：机器 {wake} → {addr}")
+        p = subprocess.run(["bash", script], env=env,
+                           capture_output=True, text=True, timeout=600)
+        out = ((p.stdout or "") + (p.stderr or "")).strip()
+        log(out[-800:])
+        if p.returncode != 0:
+            raise RuntimeError(f"instabox 桥失败 exit={p.returncode}：{out[-300:]}")
+        return out[-120:]
+    if not addr:
+        raise RuntimeError("openclaw 目标缺 addr（桥地址）")
+    url = addr
+    if not url.endswith(("send", "message")):
+        url += "/send"
+    return post_json(url, {"target": at, "message": text},
+                     {"authorization": f"Bearer {secret}"} if secret else None)
     if typ == "email":
         user, pwd = os.environ.get("MAIL_USER", ""), os.environ.get("MAIL_PASS", "")
         if not user or not pwd:
