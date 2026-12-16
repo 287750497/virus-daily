@@ -409,7 +409,7 @@ const TGT_TYPE={
   wecom:{label:'企业微信群机器人',ph:'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxx',hint:'群机器人 → 添加 → 复制 Webhook。无需签名，靠 URL 保密。',addr:'Webhook 地址',at:'@ 手机号'},
   qq:{label:'QQ 群机器人',ph:'go-cqhttp 推送地址 / QQ 群号',hint:'基于 go-cqhttp，需关闭登录设备锁。',addr:'推送地址'},
   telegram:{label:'Telegram',ph:'Telegram Bot Token + Chat ID',hint:'需要代理；可与个人/群会话。',addr:'Bot Token / Chat ID'},
-  openclaw:{label:'个人微信（OpenClaw）',ph:'LangBot API 地址，如 http://127.0.0.1:5300',hint:'腾讯官方 openclaw-weixin 通道 + LangBot，扫码登录，只能私聊不能进群；需长期运行 LangBot 并保持登录。',addr:'LangBot API 地址',secret:'API Key',at:'接收人微信'},
+  openclaw:{label:'个人微信（OpenClaw）',ph:'桥地址，如 https://xxxx.instabox.direct',hint:'腾讯官方 openclaw-weixin 通道。桥跑在 Instabox 机器上（bridge/setup.sh），扫码登录、只能私聊不能进群。Instabox 免费档 30 分钟空闲自动暂停——推送时 Actions 会自动唤醒再发再睡，单轮最长 480 分钟。',addr:'桥地址（公开端口 URL）',secret:'桥令牌（BRIDGE_TOKEN）',at:'接收人 ilink_user_id'},
   serverchan:{label:'Server 酱（服务号）',ph:'Server 酱 SendKey（SCT…）',hint:'微信扫码登录 server酱官网拿 SendKey，日报以服务号模板消息推给个人。',addr:'SendKey'},
   pushplus:{label:'PushPlus',ph:'PushPlus Token',hint:'PushPlus 官网拿 Token，微信推送。',addr:'Token'},
   email:{label:'邮件',ph:'ops@example.com, zhang@example.com',hint:'多个邮箱英文逗号分隔；SMTP 密钥走环境变量。',addr:'收件邮箱'}
@@ -445,16 +445,18 @@ function renderDyn(t){
   t=t||{};const c=TGT_TYPE[formType];
   let h=`<div class="field"><label>${c.addr||'地址'}</label><input id="fAddr" value="${esc(t.addr||'')}" placeholder="${esc(c.ph)}"><div class="hint">${esc(c.hint)}　编辑时保留掩码即可不改密钥。</div></div>`;
   if(c.secret)h+=`<div class="field"><label>${c.secret}（保存后只显示「已配置」）</label><input id="fSecret" type="password" placeholder="${t.secret==='已配置'?'已配置，留空表示不改':'输入密钥'}"></div>`;
-  if(c.at)h+=`<div class="field"><label>${c.at}</label><input id="fAt" value="${esc(t.at||'')}" placeholder="${formType==='openclaw'?'填接收人微信（会话标识）':'多人逗号分隔；「所有人」@ 全员'}"><div class="hint">仅在严重/高危/在野利用时 @，避免打扰。</div></div>`;
+  if(c.at)h+=`<div class="field"><label>${c.at}</label><input id="fAt" value="${esc(t.at||'')}" placeholder="${formType==='openclaw'?'填接收人 ilink_user_id（扫码绑定后 openclaw channels status 可查）':'多人逗号分隔；「所有人」@ 全员'}"><div class="hint">${formType==='openclaw'?'日报发到这个微信会话；配合 Instabox 桥时留空则发文件传输助手。':'仅在严重/高危/在野利用时 @，避免打扰。'}</div></div>`;
+  if(formType==='openclaw')h+=`<div class="field"><label>Instabox 机器名/ID（可选，免费档唤醒用）</label><input id="fWake" value="${esc(t.wake||'')}" placeholder="如 my-bridge，留空=桥常驻（VPS/本机）"><div class="hint">填了则 Actions 推送时先 instabox resume 该机器，发完自动 suspend；付费档设 auto-suspend 0 后可留空。</div></div>`;
   $('dyn').innerHTML=h;
 }
 async function saveTgt(){
   const name=$('fName').value.trim(),addr=$('fAddr').value.trim();
   if(!name){toast('请填目标名称');return}if(!addr){toast('请填地址');return}
-  const sEl=$('fSecret'),aEl=$('fAt');
+  const sEl=$('fSecret'),aEl=$('fAt'),wEl=$('fWake');
   const old=editIdx>=0?CFG.targets[editIdx]:{};
   const rec={id:old.id||('t'+Date.now()),name,type:formType,addr,
-    at:aEl?aEl.value.trim():'',secret:sEl&&sEl.value.trim()?sEl.value.trim():(old.secret||''),on:old.on!==false};
+    at:aEl?aEl.value.trim():'',secret:sEl&&sEl.value.trim()?sEl.value.trim():(old.secret||''),
+    wake:wEl?wEl.value.trim():(old.wake||''),on:old.on!==false};
   if(editIdx>=0)CFG.targets[editIdx]=rec;else CFG.targets.push(rec);
   renderTgt();closeModal();
   if(await saveCfg('targets',CFG.targets,(editIdx>=0?'已更新':'已新增')+'目标「'+name+'」'))renderOverview(await currentDaily());
