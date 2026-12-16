@@ -31,18 +31,22 @@ log "查询机器 ${MACHINE} 状态…"
 STATE="$(instabox get "$MACHINE" --json 2>/dev/null | grep -o '"state"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/' || true)"
 log "状态：${STATE:-unknown}"
 
-# 2. 若非 running 则唤醒（resume 不计入 starts 配额；跑完 suspend 回去）
-if [ "$STATE" != "running" ]; then
-  log "唤醒机器…"
+# 2. 唤醒（官方 wake 只对"自己暂停"的机器有效；手动 suspend/stop 用 resume）。
+#    resume 不计入 starts 配额；免费档 max-run 冷却期（连续触发 60-135m）会拦唤醒，
+#    重试 3 次仍失败则放弃（push_log 记 fail，明天重试）。
+log "唤醒机器…"
+WAKE_OK=0
+if instabox wake "$MACHINE" >/dev/null 2>&1; then
+  WAKE_OK=1; log "wake 成功（机器已在运行）"
+else
   for i in 1 2 3; do
-    if instabox resume "$MACHINE" >/dev/null 2>&1; then break; fi
+    if instabox resume "$MACHINE" >/dev/null 2>&1; then WAKE_OK=1; break; fi
     log "resume 第 $i 次失败（可能在冷却期），${IB_POLL}s 后重试"
     sleep "$IB_POLL"
     [ "$i" = "3" ] && { log "冷却期未过，本轮放弃（push_log 会记 fail，明天重试）"; exit 3; }
   done
-else
-  log "机器已在运行，跳过唤醒"
 fi
+[ "$WAKE_OK" = "1" ] || { log "唤醒失败"; exit 3; }
 
 # 3. 等桥端口就绪（唤醒后 systemd 会自动拉起 gateway_send.py）
 log "等待桥服务就绪（最长 ${IB_TIMEOUT}s）…"
