@@ -177,8 +177,7 @@ def run(retry=False, test=False):
         ok = fail = 0
         for t in enabled:
             try:
-                r = send(t, f"【virus-daily 推送测试】{bj_now().strftime('%m-%d %H:%M')} "
-                            f"渠道连通正常。正式日报每天 08:35 推送。\n完整播报：https://virus.12388456.xyz/", False)
+                r = send(t, f"【推送测试】{bj_now().strftime('%m-%d %H:%M')} 渠道连通正常。", False)
                 if isinstance(r, tuple):
                     r = r[1]
                 ok += 1
