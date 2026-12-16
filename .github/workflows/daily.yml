@@ -1,0 +1,71 @@
+name: virus-daily-collect
+
+# 采集 + 去重 + 研判 + 发布日报（每 4 小时，UTC）
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'collect | ai | push | retry | test'
+        required: false
+        default: 'collect'
+
+permissions:
+  contents: read
+concurrency:
+  group: virus-daily-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # 跨次去重 / 归档 / 推送幂等日志随 SQLite 走 cache（runner 每次是干净的）
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/cves.db
+            data/cves.db-wal
+            data/cves.db-shm
+          key: vd-db-${{ github.run_id }}
+          restore-keys: |
+            vd-db-
+
+      # 启动密码，防 Fork 滥用对目标站造成压力
+      - name: guard CRAWL_PWD
+        env:
+          CRAWL_PWD: ${{ secrets.CRAWL_PWD }}
+        run: |
+          if [ -z "$CRAWL_PWD" ]; then echo "::error::缺少 CRAWL_PWD Secret"; exit 1; fi
+
+      - name: collect & publish
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          VD_AI_KEY: ${{ secrets.KIMI_API_KEY }}
+          VD_AI_URL: ${{ vars.VD_AI_URL }}
+          VD_AI_MODEL: ${{ vars.VD_AI_MODEL }}
+          VD_API_BASE: ${{ vars.VD_API_BASE }}
+        run: python pipeline/collect.py
+
+      - name: push daily (action=push/retry)
+        if: ${{ github.event.inputs.action == 'push' || github.event.inputs.action == 'retry' }}
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+        run: python pipeline/push.py ${{ github.event.inputs.action == 'retry' && '--retry' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-report
+          path: |
+            data/daily.json
+            data/push_status.json
+          if-no-files-found: warn
