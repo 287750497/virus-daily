@@ -65,6 +65,9 @@ jobs:
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
         run: python pipeline/push.py ${{ github.event.inputs.action == 'retry' && '--retry' || '' }}
 
+      - name: install instabox CLI（唤醒桥机器用）
+        run: sudo npm i -g instabox
+
       - name: push test (action=test)
         if: ${{ github.event.inputs.action == 'test' }}
         env:
