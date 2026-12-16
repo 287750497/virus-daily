@@ -10,6 +10,9 @@ on:
         description: 'collect | ai | push | retry | test'
         required: false
         default: 'collect'
+      name:
+        description: 'test 动作时指定目标名（留空=全部启用目标）'
+        required: false
 
 permissions:
   contents: read
@@ -61,6 +64,16 @@ jobs:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
         run: python pipeline/push.py ${{ github.event.inputs.action == 'retry' && '--retry' || '' }}
+
+      - name: push test (action=test)
+        if: ${{ github.event.inputs.action == 'test' }}
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
+          TEST_TARGET_NAME: ${{ github.event.inputs.name }}
+        run: python pipeline/push.py --test
 
       - uses: actions/upload-artifact@v4
         with:

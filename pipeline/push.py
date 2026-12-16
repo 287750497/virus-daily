@@ -162,12 +162,34 @@ def openclaw_send(t, text):
                      {"authorization": f"Bearer {secret}"} if secret else None)
 
 
-def run(retry=False):
+def run(retry=False, test=False):
     store.init()
     remote, origin = export_config(CFG, TOKEN)
     targets = remote.get("targets") if isinstance(remote, dict) else []
     if not targets:
         targets = load_json(os.path.join(ROOT, "config", "targets.json"), [])
+    if test:
+        # 推送测试：只发指定目标（或全部启用目标）一条短消息，不写幂等日志、不影响正式推送
+        only = os.environ.get("TEST_TARGET_NAME", "").strip()
+        enabled = [t for t in targets
+                   if t.get("on") and t.get("addr") and (not only or t.get("name") == only)]
+        log(f"推送测试模式 · 目标 {len(enabled)} 个" + (f"（指定：{only}）" if only else ""))
+        ok = fail = 0
+        for t in enabled:
+            try:
+                r = send(t, f"【virus-daily 推送测试】{bj_now().strftime('%m-%d %H:%M')} "
+                            f"渠道连通正常。正式日报每天 08:35 推送。\n完整播报：https://virus.12388456.xyz/", False)
+                if isinstance(r, tuple):
+                    r = r[1]
+                ok += 1
+                log(f"✓ 测试消息已发 {t['name']}（{t.get('type')}）：{str(r)[:100]}")
+            except Exception as e:
+                fail += 1
+                log(f"✗ 测试失败 {t['name']}：{e}", "WARN")
+        log(f"推送测试完成：成功 {ok} / 失败 {fail}")
+        if fail and not ok:
+            raise SystemExit(1)
+        return {"ok": ok, "fail": fail, "skip": 0}
     d = daily_payload()
     text = build_text(d)
     if not d:
@@ -202,4 +224,4 @@ def run(retry=False):
 
 
 if __name__ == "__main__":
-    run(retry="--retry" in sys.argv)
+    run(retry="--retry" in sys.argv, test="--test" in sys.argv)
