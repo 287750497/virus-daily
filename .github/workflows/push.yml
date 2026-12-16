@@ -43,12 +43,16 @@ jobs:
         run: |
           if [ -z "$CRAWL_PWD" ]; then echo "::error::缺少 CRAWL_PWD Secret"; exit 1; fi
 
+      - name: install instabox CLI（唤醒桥机器用）
+        run: sudo npm i -g instabox
+
       - name: push daily report
         env:
           PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
           VD_API_BASE: ${{ vars.VD_API_BASE }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
+          INSTABOX_API_KEY: ${{ secrets.INSTABOX_API_KEY }}
         run: python pipeline/push.py ${{ github.event.inputs.action == 'retry' && '--retry' || '' }}
 
       - uses: actions/upload-artifact@v4

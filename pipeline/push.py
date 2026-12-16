@@ -113,6 +113,18 @@ def send(t, text, high_only):
                          {"token": addr.strip(), "title": "毒情日报", "content": text, "template": "txt"})
     if typ == "openclaw":
         return openclaw_send(t, text)
+    if typ == "email":
+        user, pwd = os.environ.get("MAIL_USER", ""), os.environ.get("MAIL_PASS", "")
+        if not user or not pwd:
+            raise RuntimeError("邮件渠道需 MAIL_USER / MAIL_PASS 环境变量")
+        msg = MIMEText(text, "plain", "utf-8")
+        msg["Subject"] = "毒情日报 " + bj_now().strftime("%Y-%m-%d")
+        msg["From"], msg["To"] = user, addr
+        with smtplib.SMTP_SSL(os.environ.get("MAIL_HOST", "smtp.qq.com"), 465, timeout=15) as s:
+            s.login(user, pwd)
+            s.sendmail(user, split_at(addr), msg.as_string())
+        return "sent"
+    raise RuntimeError(f"未实现的渠道 {typ}")
 
 
 def openclaw_send(t, text):
@@ -148,18 +160,6 @@ def openclaw_send(t, text):
         url += "/send"
     return post_json(url, {"target": at, "message": text},
                      {"authorization": f"Bearer {secret}"} if secret else None)
-    if typ == "email":
-        user, pwd = os.environ.get("MAIL_USER", ""), os.environ.get("MAIL_PASS", "")
-        if not user or not pwd:
-            raise RuntimeError("邮件渠道需 MAIL_USER / MAIL_PASS 环境变量")
-        msg = MIMEText(text, "plain", "utf-8")
-        msg["Subject"] = "毒情日报 " + bj_now().strftime("%Y-%m-%d")
-        msg["From"], msg["To"] = user, addr
-        with smtplib.SMTP_SSL(os.environ.get("MAIL_HOST", "smtp.qq.com"), 465, timeout=15) as s:
-            s.login(user, pwd)
-            s.sendmail(user, split_at(addr), msg.as_string())
-        return "sent"
-    raise RuntimeError(f"未实现的渠道 {typ}")
 
 
 def run(retry=False):
