@@ -1,0 +1,58 @@
+name: virus-daily-push
+
+# 日报推送（UTC 00:35 = 北京 08:35），避开整点防群机器人限流
+on:
+  schedule:
+    - cron: '35 0 * * *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'push | retry | test'
+        required: false
+        default: 'push'
+
+permissions:
+  contents: read
+concurrency:
+  group: virus-daily-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            data/cves.db
+            data/cves.db-wal
+            data/cves.db-shm
+          key: vd-db-${{ github.run_id }}
+          restore-keys: |
+            vd-db-
+
+      - name: guard CRAWL_PWD
+        env:
+          CRAWL_PWD: ${{ secrets.CRAWL_PWD }}
+        run: |
+          if [ -z "$CRAWL_PWD" ]; then echo "::error::缺少 CRAWL_PWD Secret"; exit 1; fi
+
+      - name: push daily report
+        env:
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+          VD_API_BASE: ${{ vars.VD_API_BASE }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASS: ${{ secrets.MAIL_PASS }}
+        run: python pipeline/push.py ${{ github.event.inputs.action == 'retry' && '--retry' || '' }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: push-status
+          path: data/push_status.json
+          if-no-files-found: warn
