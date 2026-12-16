@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>Windows 病毒与威胁情报订阅</title>
+    <dateCreated>Wed, 16 Dec 2026 21:00:00 +0800</dateCreated>
+    <ownerName>virus-daily</ownerName>
+  </head>
+  <body>
+    <outline text="中文安全资讯" title="中文安全资讯">
+      <outline type="rss" text="FreeBuf" title="FreeBuf" xmlUrl="https://www.freebuf.com/feed" htmlUrl="https://www.freebuf.com"/>
+    </outline>
+    <outline text="英文安全资讯" title="英文安全资讯">
+      <outline type="rss" text="The Register Security" title="The Register Security" xmlUrl="https://www.theregister.com/security/headlines.atom" htmlUrl="https://www.theregister.com/security/"/>
+      <outline type="rss" text="Dark Reading" title="Dark Reading" xmlUrl="https://www.darkreading.com/rss.xml" htmlUrl="https://www.darkreading.com"/>
+    </outline>
+  </body>
+</opml>

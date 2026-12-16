@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毒情日报 · 威胁情报播报台（用户端原型）</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2d333b;
+    --fg:#e6edf3; --mut:#8b949e; --blue:#58a6ff;
+    --red:#f85149; --orange:#d29922; --yellow:#e3b341; --green:#3fb950; --purple:#a371f7;
+  }
+  body[data-theme="light"]{
+    --bg:#f6f8fa; --panel:#ffffff; --panel2:#f0f3f6; --line:#d8dee4;
+    --fg:#1f2328; --mut:#656d76; --blue:#0969da;
+    --red:#cf222e; --orange:#9a6700; --yellow:#9a6700; --green:#1a7f37; --purple:#8250df;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);
+    line-height:1.6;font-size:14px;padding:22px;max-width:1000px;margin:0 auto;transition:.2s}
+  .demo{font-size:11.5px;color:var(--yellow);border:1px dashed var(--line);border-radius:8px;padding:8px 12px;margin-bottom:18px}
+  .top{font-size:11px;letter-spacing:2px;color:var(--purple);margin-bottom:6px}
+  h1{font-size:23px;margin:0 0 8px}
+  .desc{color:var(--mut);font-size:13px;line-height:1.6;margin-bottom:10px}
+  .meta{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-bottom:18px;flex-wrap:wrap;align-items:center}
+  .meta b{color:var(--fg)}
+  .link{color:var(--blue);cursor:pointer}
+  .status{display:flex;gap:10px;align-items:center;font-size:12.5px;padding:10px 14px;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;margin-bottom:16px;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+  .btn{font-size:12px;padding:5px 13px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);
+    color:var(--fg);cursor:pointer;margin-left:auto;transition:.15s}
+  .btn:hover{border-color:var(--purple);color:var(--purple)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+  .stat .num{font-size:23px;font-weight:700}
+  .stat .lbl{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 10px;color:var(--purple);display:flex;align-items:center;gap:8px}
+  .card h2 .small{font-size:11px;color:var(--mut);font-weight:400}
+  .ai-text{font-size:12.8px;line-height:1.85}
+  .ai-foot{font-size:11px;color:var(--mut);margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
+  .search{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    padding:7px 12px;font-size:12.5px;color:var(--fg)}
+  .search::placeholder{color:var(--mut)}
+  select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;color:var(--fg)}
+  .src-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .src-tab{font-size:11.5px;padding:4px 11px;border:1px solid var(--line);border-radius:99px;color:var(--mut);cursor:pointer;transition:.15s}
+  .src-tab:hover{border-color:var(--purple);color:var(--fg)}
+  .src-tab.on{color:var(--fg);border-color:var(--purple);background:rgba(163,113,247,.13)}
+  table{width:100%;border-collapse:collapse;font-size:12.8px}
+  th{text-align:left;color:var(--mut);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);font-size:11.5px}
+  td{padding:8px;border-bottom:1px dashed var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .cve{font-family:ui-monospace,Consolas,monospace;color:var(--purple);white-space:nowrap}
+  .badge{display:inline-block;font-size:10.5px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+  .b-critical{color:#fff;background:#b62324}
+  .b-high{color:var(--red);background:rgba(248,81,73,.13);border:1px solid rgba(248,81,73,.35)}
+  .b-mid{color:var(--orange);background:rgba(210,153,34,.13);border:1px solid rgba(210,153,34,.35)}
+  .b-kev{color:#fff;background:#8957e5}
+  .b-new{color:var(--green);border:1px solid rgba(63,185,80,.4)}
+  .view{color:var(--blue);cursor:pointer;white-space:nowrap}
+  .more{text-align:center;font-size:12px;color:var(--blue);padding-top:10px;cursor:pointer}
+  .push-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  .ch{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+  .ok{color:var(--green);font-size:11px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:11.3px;line-height:1.75;color:var(--mut);white-space:pre-wrap}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-theme="dark">
+  <div class="demo">⚡ 用户端原型：融合 Threat-Broadcast-Plus（AI 研判 / 等级徽章 / CVE 表 / 源标签）、yarb（资讯卡片）、毒情日报（状态条 / 运行日志）三份原型。数据为示例。</div>
+
+  <div class="top">THREAT INTELLIGENCE · WINDOWS VIRUS DAILY</div>
+  <h1>🛡️ 毒情日报 · 威胁情报播报</h1>
+  <div class="desc">每 4 小时聚合 18 个漏洞情报源 + OPML 病毒资讯订阅，去重归档后生成静态播报页；AI 研判锁定近 5 天必须处置的高危漏洞与 Windows 病毒事件，每日 08:35 推送到指定人与群。</div>
+  <div class="meta">
+    <span>最后更新 <b>2026-12-16 17:06</b></span>
+    <span><b>18</b> 个情报源</span><span><b>1027</b> 条归档</span>
+    <span class="link">GitHub 项目</span><span class="link">订阅/退订邮件</span>
+  </div>
+
+  <div class="status">
+    <span class="dot"></span><span>系统正常 · 下次采集 20:00 · 下次推送 明日 08:35</span>
+    <button class="btn" onclick="runNow()">立即跑一轮</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num">1027</div><div class="lbl">归档情报</div></div>
+    <div class="stat"><div class="num" style="color:var(--red)">305</div><div class="lbl">近两天新增</div></div>
+    <div class="stat"><div class="num">18</div><div class="lbl">活跃情报源</div></div>
+    <div class="stat"><div class="num" style="color:var(--purple)">4</div><div class="lbl">今日高危事件</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🤖 AI 研判 · 近 5 天高风险漏洞 <span class="small">Kimi K3 · 联网搜索 PoC</span></h2>
+    <div class="ai-text">近 5 天最应优先处置的是两枚已确认在野利用的漏洞：<b>CVE-2026-123903</b>（VMware vCenter Server vmdir 认证绕过，CVSS 9.8）与 <b>CVE-2026-142119</b>（ONLYOFFICE Workspace 未认证 RCE，CVSS 9.8），均已被 CISA 列入 KEV，建议 24 小时内完成补丁验证。此外 Windows 11 24H2 本地提权漏洞 PoC 已公开，需关注终端侧加固……</div>
+    <div class="ai-foot">基于近 5 天 30 条候选情报 · k3 · 2026-12-16 17:06:18 · 生成失败时保留上次摘要</div>
+  </div>
+
+  <div class="card" id="sec-list">
+    <h2>🦠 今日病毒 / 高危事件</h2>
+    <div id="inc-list"></div>
+  </div>
+
+  <div class="card" id="sec-cve">
+    <h2>🔎 漏洞情报播报</h2>
+    <div class="toolbar">
+      <input class="search" id="q" placeholder="⌕ 搜索 CVE 编号、标题或来源（按 / 聚焦，Esc 清空）" oninput="renderCve()">
+      <select id="fsev" onchange="renderCve()"><option value="">等级：全部</option><option value="critical">严重</option><option value="high">高危</option><option value="mid">中危</option></select>
+      <select id="ftime" onchange="renderCve()"><option value="">时间：全部</option><option value="2">近两天</option></select>
+      <button class="btn" style="margin-left:0" onclick="toggleTheme()" id="themeBtn">☀️ 浅色</button>
+    </div>
+    <div class="src-tabs" id="srcTabs"></div>
+    <table>
+      <thead><tr><th>编号</th><th>等级</th><th>披露时间</th><th>漏洞标题</th><th></th></tr></thead>
+      <tbody id="cveBody"></tbody>
+    </table>
+    <div class="more" onclick="toast('已展开全部 1027 条（原型仅示意）')">展开全部 ▾</div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>📤 今日推送状态</h2>
+      <div class="push-bar">
+        <span class="ch">📧 邮件 <span class="ok">✓ 08:35</span></span>
+        <span class="ch">👥 企微群 <span class="ok">✓ 08:35</span></span>
+        <span class="ch">💬 Server酱 <span class="ok">✓</span></span>
+        <span class="ch">🔊 PushPlus <span class="ok">✓</span></span>
+        <span class="ch">🛰 Telegram <span style="color:var(--mut)">未配置</span></span>
+      </div>
+      <div style="font-size:11px;color:var(--mut);margin-top:10px;line-height:1.6">推送目标在管理端配置，密钥只显示「已配置」不明文回显；幂等键 = 日期 + 渠道，重跑不重复发。</div>
+    </div>
+    <div class="card">
+      <h2>📜 运行日志 <span class="small">留痕于 SQLite</span></h2>
+      <pre class="log">17:02  MSRC ✓14 · CISA KEV ✓5 · 微步 ✓9 · BleepingComputer ✗超时(退避后成功)
+17:04  去重 38→21 · 预筛 21→9 · AI 两道筛 9→6→4 · 聚成 4 事件
+17:06  研判摘要 data/ai_summary.json ✓ · 播报页 docs/index.html ✓
+08:35  邮件 ✓ · 企微群 ✓ · Server酱 ✓ · PushPlus ✓</pre>
+    </div>
+  </div>
+
+<script>
+const SEV={critical:'严重',high:'高危',mid:'中危'};
+const incidents=[
+  {s:'critical',title:'新型勒索软件 BlackVault 针对中小企业 Windows 服务器扩散',
+   sum:'利用未修补的 CVE-2026-44512 远程桌面漏洞入侵，加密卷影副本后索要赎金，已有国内企业中招报告。',
+   srcs:['微步','BleepingComputer','FreeBuf'],tag:'勒索',n:4,t:'2h'},
+  {s:'high',title:'微软 12 月补丁日修复 3 个在野利用 0day（含 Windows 内核提权）',
+   sum:'CVE-2026-45021 内核提权 + Office RCE，已确认在野利用，建议 24h 内完成补丁验证。',
+   srcs:['MSRC','CISA KEV'],tag:'官方公告',n:3,t:'4h'},
+  {s:'high',title:'伪装成「发票.exe」的挖矿木马借钓鱼邮件传播',
+   sum:'VirusTotal 检出率偏低，隐蔽占用 GPU，附查杀脚本与 IOC 清单。',
+   srcs:['FreeBuf','安全客'],tag:'木马/挖矿',n:2,t:'6h'},
+  {s:'mid',title:'今日新增 Windows 相关高危 CVE：5 个',
+   sum:'其中 2 个已被 CISA KEV 收录，详情见下方漏洞清单。',
+   srcs:['CISA KEV','NVD'],tag:'漏洞',n:2,t:'8h'}
+];
+function renderInc(){
+  document.getElementById('inc-list').innerHTML=incidents.map(x=>`
+    <div style="display:flex;gap:11px;padding:10px 0;border-top:1px dashed var(--line)">
+      <div style="flex:0 0 34px;text-align:center;font-weight:700;font-size:15px;color:var(--${x.s==='critical'?'red':'orange'})">${x.s==='critical'?9:7}</div>
+      <div style="flex:1"><b style="font-size:13.5px">${x.title}</b>
+        <p style="margin:3px 0 0;font-size:12.3px;color:var(--mut);line-height:1.5">${x.sum}</p>
+        <div style="font-size:11px;color:var(--mut);margin-top:4px">来源：${x.srcs.join(' · ')} · 聚合 ${x.n} 源
+          <span class="badge ${x.s==='critical'?'b-critical':'b-high'}" style="margin-left:6px">${x.tag}</span></div>
+      </div></div>`).join('');
+}
+const cves=[
+  {id:'CVE-2026-123903',s:'critical',kev:true,d:'2026-12-15',t:'VMware vCenter Server vmdir 认证绕过漏洞（CVSS 9.8）',src:'MSRC',new:true},
+  {id:'CVE-2026-142119',s:'critical',kev:true,d:'2026-12-14',t:'ONLYOFFICE Workspace 未认证远程代码执行漏洞',src:'CISA KEV',new:true},
+  {id:'CVE-2026-44512',s:'high',kev:false,d:'2026-12-16',t:'Windows 远程桌面服务远程代码执行漏洞（勒索利用）',src:'微步',new:true},
+  {id:'CVE-2026-45021',s:'high',kev:true,d:'2026-12-10',t:'Windows 11 24H2 内核提权漏洞（PoC 已公开）',src:'MSRC',new:false},
+  {id:'CVE-2026-145672',s:'high',kev:false,d:'2026-12-06',t:'LiteLLM Enterprise Proxy 未授权任意文件读取漏洞',src:'NVD',new:false},
+  {id:'CVE-2026-15307',s:'high',kev:false,d:'2026-12-02',t:'Django RasterField 远程代码执行漏洞',src:'长亭',new:false},
+  {id:'AVD-2026-1976591',s:'mid',kev:false,d:'2026-11-27',t:'RabbitMQ 管理插件 OAuth2 令牌代理权限绕过漏洞',src:'阿里云',new:false},
+  {id:'CVE-2026-129242',s:'mid',kev:false,d:'2026-11-23',t:'GeoServer JDBC 用户与角色服务反序列化漏洞',src:'斗象',new:false}
+];
+const sources=['全部','MSRC','CISA KEV','微步','NVD','长亭','阿里云','斗象'];
+let curSrc='全部';
+function renderTabs(){
+  document.getElementById('srcTabs').innerHTML=sources.map(s=>`<div class="src-tab ${s===curSrc?'on':''}" onclick="pickSrc('${s}')">${s}</div>`).join('');
+}
+function pickSrc(s){curSrc=s;renderTabs();renderCve()}
+function renderCve(){
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  const sev=document.getElementById('fsev').value;
+  const days=document.getElementById('ftime').value;
+  const cutoff=new Date('2026-12-16');cutoff.setDate(cutoff.getDate()-(days?+days:365));
+  const list=cves.filter(x=>{
+    if(curSrc!=='全部'&&x.src!==curSrc)return false;
+    if(sev&&x.s!==sev)return false;
+    if(q&&!(x.id+x.t+x.src).toLowerCase().includes(q))return false;
+    if(days&&new Date(x.d)<cutoff)return false;
+    return true;
+  });
+  document.getElementById('cveBody').innerHTML=list.map(x=>`
+    <tr><td class="cve">${x.id}</td>
+      <td><span class="badge ${x.s==='critical'?'b-critical':x.s==='high'?'b-high':'b-mid'}">${SEV[x.s]}</span>
+        ${x.kev?'<span class="badge b-kev">在野利用</span>':''} ${x.new?'<span class="badge b-new">NEW</span>':''}</td>
+      <td style="white-space:nowrap">${x.d}</td>
+      <td>${x.t}<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${x.src}</div></td>
+      <td class="view" onclick="toast('详情：'+'${x.id}')">查看</td></tr>`).join('')
+    ||'<tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">无匹配结果</td></tr>';
+}
+function toggleTheme(){
+  const b=document.body,dark=b.dataset.theme==='dark';
+  b.dataset.theme=dark?'light':'dark';
+  document.getElementById('themeBtn').textContent=dark?'🌙 深色':'☀️ 浅色';
+}
+function runNow(){toast('已触发一轮采集（原型）');setTimeout(()=>toast('✓ 采集完成：12 源成功 / 1 源超时重试'),900)}
+let tt;function toast(m){const t=document.createElement('div');t.textContent=m;
+  t.style.cssText='position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--purple);color:var(--fg);padding:11px 17px;border-radius:9px;font-size:12.5px;z-index:99';
+  document.body.appendChild(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),2300)}
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'){e.preventDefault();document.getElementById('q').focus()}
+  if(e.key==='Escape'){document.getElementById('q').value='';renderCve();document.getElementById('q').blur()}
+});
+renderInc();renderTabs();renderCve();
+</script>
+</body>
+</html>

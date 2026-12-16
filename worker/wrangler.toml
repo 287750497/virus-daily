@@ -1,0 +1,27 @@
+name = "virus-daily-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-16"
+account_id = "517432dc2dceb2bd86a835a52c2daefb"
+
+# 自定义域：deploy 时由 wrangler 自动创建 DNS + 域名绑定
+[[routes]]
+pattern = "virus.12388456.xyz"
+custom_domain = true
+
+# 账号/配置/限流全部放 KV，不使用 D1（避开每日额度超限）
+[[kv_namespaces]]
+binding = "AUTH"
+id = "0eaee5ee1ff94b17bc848893f27b0535"
+
+[vars]
+SESSION_DAYS = "7"
+MAX_FAILS = "5"
+LOCK_MINUTES = "15"
+WORKFLOW_FILE = "daily.yml"
+
+# 敏感值用 secret 注入（wrangler secret put），不写在这里：
+#   JWT_SECRET           Cookie 签名密钥（长随机串）
+#   PUBLISH_TOKEN        采集流水线发布日报的独立令牌（x-publish-token 头）
+#   ADMIN_INIT_PASSWORD  首次初始密码（初始化后已删除）
+#   GH_TOKEN / GH_REPO   可选：改配置后触发 Actions
+#   PUSH_WORKFLOW_FILE   可选：推送 workflow 文件名，默认 push.yml

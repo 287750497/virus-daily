@@ -1,0 +1,37 @@
+[
+  {
+    "id": "cisa_kev", "name": "CISA KEV", "kind": "json", "parser": "kev",
+    "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "expected_domain": "www.cisa.gov", "tier": "一手", "enabled": true
+  },
+  {
+    "id": "msrc", "name": "Microsoft MSRC", "kind": "json", "parser": "msrc_updates",
+    "url": "https://api.msrc.microsoft.com/cvrf/v3.0/updates",
+    "expected_domain": "api.msrc.microsoft.com", "tier": "一手", "enabled": true
+  },
+  {
+    "id": "nvd", "name": "NVD", "kind": "json", "parser": "nvd",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=50",
+    "expected_domain": "services.nvd.nist.gov", "tier": "一手", "enabled": true
+  },
+  {
+    "id": "freebuf", "name": "FreeBuf", "kind": "rss", "parser": "rss",
+    "url": "https://www.freebuf.com/feed", "expected_domain": "www.freebuf.com", "tier": "媒体", "enabled": false,
+    "note": "返回阿里云 WAF 挑战页而非 RSS，尊重平台不强行抓取"
+  },
+  {
+    "id": "theregister", "name": "The Register Security", "kind": "atom", "parser": "rss",
+    "url": "https://www.theregister.com/security/headlines.atom", "expected_domain": "www.theregister.com", "tier": "媒体", "enabled": false,
+    "note": "返回 JS 挑战页而非 Atom，尊重平台不强行抓取"
+  },
+  {
+    "id": "darkreading", "name": "Dark Reading", "kind": "rss", "parser": "rss",
+    "url": "https://www.darkreading.com/rss.xml", "expected_domain": "www.darkreading.com", "tier": "媒体", "enabled": true
+  },
+  {
+    "id": "bleepingcomputer", "name": "BleepingComputer", "kind": "rss", "parser": "rss",
+    "url": "https://www.bleepingcomputer.com/feed/", "expected_domain": "www.bleepingcomputer.com",
+    "tier": "媒体", "enabled": false,
+    "note": "站点返回 403 反爬，尊重平台不强行抓取"
+  }
+]

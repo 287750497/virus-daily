@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毒情日报 · 威胁情报播报台</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2d333b;
+    --fg:#e6edf3; --mut:#8b949e; --blue:#58a6ff;
+    --red:#f85149; --orange:#d29922; --yellow:#e3b341; --green:#3fb950; --purple:#a371f7;
+  }
+  body[data-theme="light"]{
+    --bg:#f6f8fa; --panel:#ffffff; --panel2:#f0f3f6; --line:#d8dee4;
+    --fg:#1f2328; --mut:#656d76; --blue:#0969da;
+    --red:#cf222e; --orange:#9a6700; --yellow:#9a6700; --green:#1a7f37; --purple:#8250df;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);
+    line-height:1.6;font-size:14px;padding:22px;max-width:1000px;margin:0 auto;transition:.2s}
+  .top{font-size:11px;letter-spacing:2px;color:var(--purple);margin-bottom:6px}
+  h1{font-size:23px;margin:0 0 8px}
+  .desc{color:var(--mut);font-size:13px;line-height:1.6;margin-bottom:10px}
+  .meta{display:flex;gap:16px;font-size:12px;color:var(--mut);margin-bottom:18px;flex-wrap:wrap;align-items:center}
+  .meta b{color:var(--fg)}
+  .link{color:var(--blue);cursor:pointer;text-decoration:none}
+  .status{display:flex;gap:10px;align-items:center;font-size:12.5px;padding:10px 14px;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;margin-bottom:16px;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+  .dot.err{background:var(--red)}
+  .btn{font-size:12px;padding:5px 13px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);
+    color:var(--fg);cursor:pointer;margin-left:auto;transition:.15s}
+  .btn:hover{border-color:var(--purple);color:var(--purple)}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+  .stat .num{font-size:23px;font-weight:700}
+  .stat .lbl{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 10px;color:var(--purple);display:flex;align-items:center;gap:8px}
+  .card h2 .small{font-size:11px;color:var(--mut);font-weight:400}
+  .ai-text{font-size:12.8px;line-height:1.85}
+  .ai-foot{font-size:11px;color:var(--mut);margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+  .toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
+  .search{flex:1;min-width:180px;background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    padding:7px 12px;font-size:12.5px;color:var(--fg)}
+  .search::placeholder{color:var(--mut)}
+  select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;color:var(--fg)}
+  .src-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .src-tab{font-size:11.5px;padding:4px 11px;border:1px solid var(--line);border-radius:99px;color:var(--mut);cursor:pointer;transition:.15s}
+  .src-tab:hover{border-color:var(--purple);color:var(--fg)}
+  .src-tab.on{color:var(--fg);border-color:var(--purple);background:rgba(163,113,247,.13)}
+  table{width:100%;border-collapse:collapse;font-size:12.8px}
+  th{text-align:left;color:var(--mut);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);font-size:11.5px}
+  td{padding:8px;border-bottom:1px dashed var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .cve{font-family:ui-monospace,Consolas,monospace;color:var(--purple);white-space:nowrap}
+  .badge{display:inline-block;font-size:10.5px;padding:1px 8px;border-radius:99px;white-space:nowrap}
+  .b-critical{color:#fff;background:#b62324}
+  .b-high{color:var(--red);background:rgba(248,81,73,.13);border:1px solid rgba(248,81,73,.35)}
+  .b-mid{color:var(--orange);background:rgba(210,153,34,.13);border:1px solid rgba(210,153,34,.35)}
+  .b-kev{color:#fff;background:#8957e5}
+  .b-new{color:var(--green);border:1px solid rgba(63,185,80,.4)}
+  .view{color:var(--blue);cursor:pointer;white-space:nowrap}
+  .empty{text-align:center;color:var(--mut);padding:22px 10px;font-size:12.5px;line-height:1.8}
+  .push-bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  .ch{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid var(--line);border-radius:8px;font-size:12px}
+  .ok{color:var(--green);font-size:11px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:11.3px;line-height:1.75;color:var(--mut);white-space:pre-wrap}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-theme="dark">
+  <div class="top">THREAT INTELLIGENCE · WINDOWS VIRUS DAILY</div>
+  <h1>🛡️ 毒情日报 · 威胁情报播报</h1>
+  <div class="desc">每 4 小时聚合漏洞情报源 + OPML 病毒资讯订阅，去重归档后生成静态播报页；AI 研判锁定近 5 天必须处置的高危漏洞与 Windows 病毒事件，每日 08:35 推送到指定人与群。</div>
+  <div class="meta">
+    <span>最后更新 <b id="mUpdated">—</b></span>
+    <span><b id="mSources">—</b> 个情报源</span><span><b id="mArchived">—</b> 条归档</span>
+    <a class="link" href="/admin">管理后台</a><span class="link" onclick="loadAll(true)">刷新数据</span>
+  </div>
+
+  <div class="status">
+    <span class="dot" id="statusDot"></span><span id="statusText">正在读取服务状态…</span>
+    <button class="btn" onclick="loadAll(true)">↻ 刷新</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="sArchived">—</div><div class="lbl">归档情报</div></div>
+    <div class="stat"><div class="num" id="sRecent" style="color:var(--red)">—</div><div class="lbl">近两天新增</div></div>
+    <div class="stat"><div class="num" id="sSources">—</div><div class="lbl">活跃情报源</div></div>
+    <div class="stat"><div class="num" id="sEvents" style="color:var(--purple)">—</div><div class="lbl">今日高危事件</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🤖 AI 研判 · 近 5 天高风险漏洞 <span class="small" id="aiModel"></span></h2>
+    <div class="ai-text" id="aiText">正在加载研判摘要…</div>
+    <div class="ai-foot" id="aiFoot">—</div>
+  </div>
+
+  <div class="card" id="sec-list">
+    <h2>🦠 今日病毒 / 高危事件</h2>
+    <div id="inc-list"><div class="empty">正在加载…</div></div>
+  </div>
+
+  <div class="card" id="sec-cve">
+    <h2>🔎 漏洞情报播报</h2>
+    <div class="toolbar">
+      <input class="search" id="q" placeholder="⌕ 搜索 CVE 编号、标题或来源（按 / 聚焦，Esc 清空）" oninput="renderCve()">
+      <select id="fsev" onchange="renderCve()"><option value="">等级：全部</option><option value="critical">严重</option><option value="high">高危</option><option value="mid">中危</option></select>
+      <select id="ftime" onchange="renderCve()"><option value="">时间：全部</option><option value="2">近两天</option><option value="5">近五天</option></select>
+      <button class="btn" style="margin-left:0" onclick="toggleTheme()" id="themeBtn">☀️ 浅色</button>
+    </div>
+    <div class="src-tabs" id="srcTabs"></div>
+    <table>
+      <thead><tr><th>编号</th><th>等级</th><th>披露时间</th><th>漏洞标题</th><th></th></tr></thead>
+      <tbody id="cveBody"></tbody>
+    </table>
+    <div id="cveMore" class="view" style="text-align:center;font-size:12px;padding-top:10px" onclick="showAll()"></div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h2>📤 今日推送状态</h2>
+      <div class="push-bar" id="pushBar"><span style="color:var(--mut);font-size:12px">正在加载…</span></div>
+      <div style="font-size:11px;color:var(--mut);margin-top:10px;line-height:1.6">推送目标在管理端配置，密钥只显示「已配置」不明文回显；幂等键 = 日期 + 渠道，重跑不重复发。</div>
+    </div>
+    <div class="card">
+      <h2>📜 运行日志 <span class="small">留痕于 SQLite / KV</span></h2>
+      <pre class="log" id="logBox">正在加载…</pre>
+    </div>
+  </div>
+
+<script>
+const SEV={critical:'严重',high:'高危',mid:'中危'};
+let DAILY=null, STATUS=null, curSrc='全部', showAllCve=false, pageLimit=12;
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,opt){
+  const r=await fetch(path,{credentials:'same-origin',...(opt||{})});
+  const j=await r.json().catch(()=>({ok:false,error:'响应非 JSON'}));
+  return {status:r.status,...j};
+}
+function emptyBox(t){return '<div class="empty">'+esc(t)+'</div>'}
+
+async function loadAll(notify){
+  try{
+    const [d,s]=await Promise.all([api('/api/data/daily'),api('/api/status')]);
+    DAILY=d.ok?(d.data||null):null; STATUS=s.ok?s:null;
+    renderAll();
+    if(notify)toast(DAILY?'✓ 数据已刷新':'✓ 已刷新（暂无采集数据）');
+  }catch(e){
+    $('statusText').textContent='服务状态读取失败：'+e.message;
+    $('statusDot').classList.add('err');
+    if(notify)toast('刷新失败：'+e.message);
+  }
+}
+function renderAll(){
+  // 状态条
+  const st=STATUS||{};
+  if(st.ok){
+    $('statusDot').classList.remove('err');
+    $('statusText').textContent=`系统正常（北京时间）· 下次采集 ${esc(st.nextCollect||'—')} · 下次推送 ${esc(st.nextPush||'—')}`;
+  }else{
+    $('statusDot').classList.add('err');
+    $('statusText').textContent='服务状态不可用';
+  }
+  if(!DAILY){
+    $('mUpdated').textContent='尚未采集';$('mSources').textContent='0';$('mArchived').textContent='0';
+    ['sArchived','sRecent','sSources','sEvents'].forEach(i=>$(i).textContent='—');
+    $('aiText').innerHTML='<span style="color:var(--mut)">尚未生成研判摘要。</span>';
+    $('aiFoot').textContent='首次采集由 GitHub Actions 定时触发，也可在管理端手动触发';
+    $('inc-list').innerHTML=emptyBox('暂无采集数据 · 首次采集完成后此处显示当日病毒 / 高危事件');
+    $('cveBody').innerHTML='<tr><td colspan="5">'+emptyBox('暂无漏洞情报')+'</td></tr>';
+    $('srcTabs').innerHTML='';$('pushBar').innerHTML='<span style="color:var(--mut);font-size:12px">暂无推送记录</span>';
+    $('logBox').textContent='暂无运行日志';$('cveMore').textContent='';
+    return;
+  }
+  const d=DAILY, stats=d.stats||{};
+  $('mUpdated').textContent=d.updatedAt||'—';
+  $('mSources').textContent=stats.sources??'—';
+  $('mArchived').textContent=stats.archived??'—';
+  $('sArchived').textContent=stats.archived??'—';
+  $('sRecent').textContent=stats.recent??'—';
+  $('sSources').textContent=stats.sources??'—';
+  $('sEvents').textContent=stats.events??'—';
+  $('aiModel').textContent=(d.summary&&d.summary.model)||'';
+  $('aiText').innerHTML=(d.summary&&d.summary.text)?esc(d.summary.text):'<span style="color:var(--mut)">暂无研判摘要</span>';
+  $('aiFoot').textContent=(d.summary&&d.summary.foot)||'—';
+  renderInc();renderTabs();renderCve();
+  const push=d.push||[];
+  $('pushBar').innerHTML=push.length?push.map(p=>`<span class="ch">${esc(p.icon||'📨')} ${esc(p.name)} <span class="${p.ok?'ok':''}" style="${p.ok?'':'color:var(--mut)'}">${esc(p.status)}</span></span>`).join('')
+    :'<span style="color:var(--mut);font-size:12px">今日暂无推送记录</span>';
+  $('logBox').textContent=(d.logs&&d.logs.length)?d.logs.join('\n'):'暂无运行日志';
+}
+function renderInc(){
+  const inc=DAILY&&DAILY.incidents||[];
+  $('inc-list').innerHTML=inc.length?inc.map(x=>`
+    <div style="display:flex;gap:11px;padding:10px 0;border-top:1px dashed var(--line)">
+      <div style="flex:0 0 34px;text-align:center;font-weight:700;font-size:15px;color:var(--${x.s==='critical'?'red':'orange'})">${x.s==='critical'?9:7}</div>
+      <div style="flex:1"><b style="font-size:13.5px">${esc(x.title)}</b>
+        <p style="margin:3px 0 0;font-size:12.3px;color:var(--mut);line-height:1.5">${esc(x.sum)}</p>
+        <div style="font-size:11px;color:var(--mut);margin-top:4px">来源：${esc((x.srcs||[]).join(' · '))} · 聚合 ${esc(x.n||0)} 源
+          <span class="badge ${x.s==='critical'?'b-critical':'b-high'}" style="margin-left:6px">${esc(x.tag||'')}</span></div>
+      </div></div>`).join(''):emptyBox('今日暂无病毒 / 高危事件');
+}
+function renderTabs(){
+  const list=['全部',...new Set((DAILY&&DAILY.cves||[]).map(x=>x.src).filter(Boolean))];
+  if(!list.includes(curSrc))curSrc='全部';
+  $('srcTabs').innerHTML=list.map(s=>`<div class="src-tab ${s===curSrc?'on':''}" onclick="pickSrc('${esc(s)}')">${esc(s)}</div>`).join('');
+}
+function pickSrc(s){curSrc=s;renderTabs();renderCve()}
+function renderCve(){
+  const q=($('q').value||'').toLowerCase();
+  const sev=$('fsev').value, days=$('ftime').value;
+  const base=(DAILY&&DAILY.cves)||[];
+  const cutoff=new Date();if(days)cutoff.setDate(cutoff.getDate()-(+days));
+  const list=base.filter(x=>{
+    if(curSrc!=='全部'&&x.src!==curSrc)return false;
+    if(sev&&x.s!==sev)return false;
+    if(q&&!(x.id+' '+(x.t||'')+' '+(x.src||'')).toLowerCase().includes(q))return false;
+    if(days&&x.d&&new Date(x.d)<cutoff)return false;
+    return true;
+  });
+  const shown=showAllCve?list:list.slice(0,pageLimit);
+  $('cveBody').innerHTML=shown.map(x=>`
+    <tr><td class="cve">${esc(x.id)}</td>
+      <td><span class="badge ${x.s==='critical'?'b-critical':x.s==='high'?'b-high':'b-mid'}">${SEV[x.s]||esc(x.s)}</span>
+        ${x.kev?'<span class="badge b-kev">在野利用</span>':''} ${x.new?'<span class="badge b-new">NEW</span>':''}</td>
+      <td style="white-space:nowrap">${esc(x.d)}</td>
+      <td>${esc(x.t)}<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${esc(x.src)}</div></td>
+      <td class="view" onclick="toast('详情：'+'${esc(x.id)}')">查看</td></tr>`).join('')
+    ||'<tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">无匹配结果</td></tr>';
+  $('cveMore').textContent=list.length>pageLimit?(showAllCve?'收起 ▴':`展开全部 ${list.length} 条 ▾`):'';
+}
+function showAll(){showAllCve=!showAllCve;renderCve()}
+function toggleTheme(){
+  const b=document.body,dark=b.dataset.theme==='dark';
+  b.dataset.theme=dark?'light':'dark';
+  $('themeBtn').textContent=dark?'🌙 深色':'☀️ 浅色';
+  try{localStorage.setItem('vd_theme',b.dataset.theme)}catch(e){}
+}
+let tt;function toast(m){const t=document.createElement('div');t.textContent=m;
+  t.style.cssText='position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--purple);color:var(--fg);padding:11px 17px;border-radius:9px;font-size:12.5px;z-index:99';
+  document.body.appendChild(t);clearTimeout(tt);tt=setTimeout(()=>t.remove(),2300)}
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'){e.preventDefault();$('q').focus()}
+  if(e.key==='Escape'){$('q').value='';renderCve();$('q').blur()}
+});
+try{const th=localStorage.getItem('vd_theme');if(th){document.body.dataset.theme=th;$('themeBtn').textContent=th==='light'?'🌙 深色':'☀️ 浅色'}}catch(e){}
+loadAll(false);
+</script>
+</body>
+</html>

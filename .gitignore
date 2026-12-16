@@ -1,0 +1,12 @@
+.temp/
+.wrangler/
+node_modules/
+__pycache__/
+*.pyc
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/daily.json
+data/push_status.json
+*.token.txt
+publish_token.txt

@@ -1,0 +1,2 @@
+# 采集流水线仅使用 Python 标准库（urllib / sqlite3 / xml.etree / smtplib / hmac）
+# 无需 pip install；如需 AI 联网研判，通过 VD_AI_KEY / VD_AI_URL / VD_AI_MODEL 环境变量注入

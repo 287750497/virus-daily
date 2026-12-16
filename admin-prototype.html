@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毒情日报 · 管理后台（原型）</title>
+<style>
+  :root{
+    --bg:#0d1117;--panel:#161b22;--panel2:#1c2230;--line:#2a3140;--fg:#e6edf3;--mut:#8b949e;
+    --accent:#a371f7;--accent-rgb:163,113,247;--green:#3fb950;--red:#f85149;--orange:#d29922;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);font-size:13.5px;line-height:1.6}
+  .app{display:flex;min-height:100vh}
+  .side{width:214px;background:var(--panel);border-right:1px solid var(--line);padding:20px 0;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 20px 18px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .brand .logo{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7f77dd);display:flex;align-items:center;justify-content:center;font-size:17px}
+  .brand h1{font-size:14.5px}.brand small{display:block;color:var(--mut);font-size:10.5px;font-weight:400}
+  .nav{list-style:none;padding:0 11px}
+  .nav li{padding:10px 12px;margin:2px 0;border-radius:8px;cursor:pointer;color:var(--mut);display:flex;align-items:center;gap:10px;transition:.15s;font-size:13px}
+  .nav li:hover{background:var(--panel2);color:var(--fg)}
+  .nav li.active{background:rgba(var(--accent-rgb),.16);color:var(--accent);font-weight:600}
+  .nav .ic{width:17px;text-align:center;font-size:14px}
+  .side-foot{padding:16px 20px;color:var(--mut);font-size:10.5px;border-top:1px solid var(--line);margin-top:18px;line-height:1.7}
+  .main{flex:1;padding:26px 32px;max-width:1180px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+  .top h2{font-size:21px}.top .sub{color:var(--mut);font-size:12px;margin-top:4px}
+  .actions{display:flex;gap:8px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12px;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{filter:brightness(1.1);color:#fff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:16px;overflow:hidden}
+  .card-h{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .card-h h3{font-size:14px;font-weight:600}
+  .card-b{padding:14px 18px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:500;font-size:11.5px}
+  tr:last-child td{border-bottom:none}
+  .tag{font-size:10.5px;padding:2px 8px;border-radius:5px}
+  .tag.ok{background:rgba(63,185,80,.15);color:var(--green)}
+  .tag.off{background:rgba(139,148,158,.15);color:var(--mut)}
+  .tag.err{background:rgba(248,81,73,.15);color:var(--red)}
+  .tag.warn{background:rgba(210,153,34,.15);color:var(--orange)}
+  .switch{width:32px;height:18px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;transition:.2s;display:inline-block;vertical-align:middle}
+  .switch::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .switch.on{background:var(--accent)}.switch.on::after{left:17px}
+  .mini{color:var(--accent);cursor:pointer;font-size:11.5px}
+  .mini:hover{text-decoration:underline}.mini.danger{color:var(--red)}
+  .tip{background:rgba(var(--accent-rgb),.09);border:1px solid rgba(var(--accent-rgb),.3);color:var(--mut);padding:10px 14px;border-radius:9px;font-size:11.8px;margin-bottom:15px;line-height:1.6}
+  .tip b{color:var(--accent)}
+  .field{margin-bottom:13px}.field label{display:block;color:var(--mut);font-size:11.8px;margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--fg);padding:8px 10px;border-radius:7px;font-size:12.5px}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .hint{color:var(--mut);font-size:10.8px;margin-top:4px;line-height:1.5}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .seg button{border:1px solid var(--line);background:var(--bg);color:var(--mut);padding:6px 11px;border-radius:7px;cursor:pointer;font-size:11.8px}
+  .seg button.on{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);color:var(--accent);font-weight:600}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .mask.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:600px;width:100%;max-height:86vh;overflow:auto}
+  .modal-h{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal-h h3{font-size:15px}.modal-x{cursor:pointer;color:var(--mut);font-size:20px;line-height:1}
+  .modal-b{padding:18px 20px}.modal-f{padding:13px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat .k{color:var(--mut);font-size:11.5px}.stat .v{font-size:24px;font-weight:700;margin-top:5px}
+  .log{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;line-height:1.8;color:var(--mut);white-space:pre-wrap}
+  .cron{font-family:ui-monospace,Consolas,monospace;color:var(--accent)}
+  .view{display:none}.view.active{display:block}
+  .toast{position:fixed;bottom:26px;right:26px;background:var(--panel2);border:1px solid var(--accent);color:var(--fg);padding:12px 18px;border-radius:9px;z-index:80;font-size:12.5px;opacity:0;transform:translateY(10px);transition:.25s}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  /* —— 登录页 —— */
+  .login-screen{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#1b2233,#0d1117 70%);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .login-screen.hide{display:none}
+  .login-card{width:380px;max-width:100%;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px 30px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .login-card .lg{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7f77dd);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 16px}
+  .login-card h2{text-align:center;font-size:19px;margin-bottom:6px}
+  .login-card .desc{text-align:center;color:var(--mut);font-size:11.8px;margin-bottom:24px;line-height:1.6}
+  .login-card .field label{font-size:12px}
+  .login-card .field input{padding:10px 12px;font-size:13px}
+  .login-err{color:var(--red);font-size:11.8px;min-height:18px;margin:2px 0 10px}
+  .login-card .btn.primary{width:100%;padding:11px;font-size:13.5px;margin-top:6px}
+  .login-foot{text-align:center;color:var(--mut);font-size:10.8px;margin-top:18px;line-height:1.7}
+  .login-foot code{color:var(--accent);background:rgba(var(--accent-rgb),.12);padding:1px 6px;border-radius:4px}
+  .pwd-strength{height:4px;border-radius:4px;background:var(--line);margin-top:7px;overflow:hidden}
+  .pwd-strength i{display:block;height:100%;width:0;transition:.2s;background:var(--red)}
+  .pwd-strength i.mid{background:var(--orange)}.pwd-strength i.good{background:var(--green)}
+  .strength-txt{font-size:10.5px;color:var(--mut);margin-top:4px}
+
+  /* —— 顶部账号区 —— */
+  .userbox{position:relative;display:flex;align-items:center;gap:8px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7f77dd);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer}
+  .uname{font-size:12px;color:var(--fg)}
+  .user-menu{position:absolute;right:0;top:38px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;min-width:150px;padding:5px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:40}
+  .user-menu.show{display:block}
+  .user-menu div{padding:8px 11px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--mut)}
+  .user-menu div:hover{background:var(--panel);color:var(--fg)}
+  .user-menu .role{color:var(--accent);font-size:10.5px;cursor:default;border-bottom:1px solid var(--line);border-radius:0;margin-bottom:4px;padding-bottom:9px}
+  @media(max-width:820px){.side{display:none}.stats{grid-template-columns:repeat(2,1fr)}.main{padding:18px 14px}}
+</style>
+</head>
+<body>
+
+<!-- 登录页（未登录时覆盖全屏） -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="lg">🛡</div>
+    <h2>毒情日报 · 管理后台</h2>
+    <div class="desc">登录后才能修改信源、推送目标与 AI 研判配置<br>凭证由鉴权 Worker 校验，密码不明文存储</div>
+    <div class="field"><label>账号</label><input id="loginUser" value="admin" autocomplete="username"></div>
+    <div class="field"><label>密码</label><input id="loginPwd" type="password" placeholder="输入管理员密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn primary" onclick="doLogin()">登 录</button>
+    <div class="login-foot">首次部署：初始密码由服务端 Secret <code>ADMIN_INIT_PASSWORD</code> 设置<br>忘记密码需仓库所有者在 Cloudflare 控制台重置（无自助找回，防钓鱼）</div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">🛡</div><div><h1>毒情日报</h1><small>管理后台 · Admin</small></div></div>
+    <ul class="nav" id="nav">
+      <li class="active" data-v="overview"><span class="ic">📊</span>总览</li>
+      <li data-v="sources"><span class="ic">📡</span>信源管理</li>
+      <li data-v="targets"><span class="ic">📣</span>推送目标</li>
+      <li data-v="ai"><span class="ic">🤖</span>AI 研判</li>
+      <li data-v="cron"><span class="ic">⏰</span>定时任务</li>
+      <li data-v="logs"><span class="ic">📜</span>运行日志</li>
+    </ul>
+    <div class="side-foot">
+      <div class="userbox" onclick="toggleUserMenu(event)">
+        <div class="avatar" id="sideAvatar">A</div>
+        <span class="uname" id="sideUname">admin</span>
+        <div class="user-menu" id="userMenu">
+          <div class="role" id="userRole">● owner</div>
+          <div onclick="openChangePwd()">🔑 修改密码</div>
+          <div onclick="doLogout()">↪ 退出登录</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:10px">鉴权由 Worker + KV 保障<br>配置驱动，改配置不改代码</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 总览 -->
+    <section class="view active" id="v-overview">
+      <div class="top"><div><h2>系统总览</h2><div class="sub">运行状态与最近一次采集 / 推送结果</div></div>
+        <div class="actions"><button class="btn" onclick="toast('已触发采集')">立即采集</button><button class="btn primary" onclick="toast('已触发生成+推送')">生成并推送日报</button></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">归档情报</div><div class="v">1027</div></div>
+        <div class="stat"><div class="k">今日事件</div><div class="v" style="color:var(--red)">4</div></div>
+        <div class="stat"><div class="k">启用信源</div><div class="v">16<span style="font-size:13px;color:var(--mut)">/18</span></div></div>
+        <div class="stat"><div class="k">启用推送</div><div class="v" style="color:var(--green)">4<span style="font-size:13px;color:var(--mut)">/5</span></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>🕐 调度状态</h3><button class="mini" onclick="go('cron')">配置定时任务 →</button></div>
+        <div class="card-b"><table>
+          <tr><th>任务</th><th>Cron（Asia/Shanghai）</th><th>上次运行</th><th>结果</th><th>下次</th></tr>
+          <tr><td>采集+去重+研判</td><td class="cron">0 */4 * * *</td><td>17:06</td><td><span class="tag ok">成功</span></td><td>20:00</td></tr>
+          <tr><td>日报推送</td><td class="cron">35 8 * * *</td><td>08:35</td><td><span class="tag ok">4 成功 / 0 失败</span></td><td>明日 08:35</td></tr>
+        </table></div></div>
+      <div class="card"><div class="card-h"><h3>📌 快捷入口</h3></div><div class="card-b" style="font-size:12.5px;color:var(--mut);line-height:2">
+        · 新增情报源走 <b style="color:var(--fg)">config.json / OPML</b>，不需要改爬虫代码（见「信源管理」）<br>
+        · 推送密钥全部存 <b style="color:var(--fg)">GitHub Secrets</b>，界面只显示「已配置」<br>
+        · AI 研判失败不会覆盖上次摘要，页面照常生成<br>
+        · 用户端播报页原型：<b style="color:var(--fg)">front-prototype.html</b>
+      </div></div>
+    </section>
+
+    <!-- 信源管理 -->
+    <section class="view" id="v-sources">
+      <div class="top"><div><h2>信源管理</h2><div class="sub">漏洞源 + OPML 病毒资讯订阅 · 单源失败自动降级，不影响其它源</div></div>
+        <div class="actions"><button class="btn" onclick="openOpml()">📥 导入 OPML</button><button class="btn primary" onclick="toast('新增信源表单（原型）')">+ 新增信源</button></div></div>
+      <div class="tip">💡 OPML 可一键导入社区清单（CyberSecurityRSS / Chinese-Security-RSS / 安全公众号 wechat2rss 等）；导入后在 <b>rss/CustomRSS.opml</b> 里增删条目，或在 config.json 配远程 URL。域名白名单防 fishing 绕过。</div>
+      <div class="card"><div class="card-b" style="padding:6px 18px 14px"><table>
+        <thead><tr><th>信源</th><th>类型</th><th>域名白名单</th><th>分级</th><th>最后抓取</th><th>状态</th><th>启用</th></tr></thead>
+        <tbody id="srcBody"></tbody>
+      </table></div></div>
+    </section>
+
+    <!-- 推送目标 -->
+    <section class="view" id="v-targets">
+      <div class="top"><div><h2>推送目标</h2><div class="sub">日报每天 08:35 按已启用目标推送 · 密钥保存后不再明文回显</div></div>
+        <div class="actions"><button class="btn primary" onclick="openTargetForm(-1)">+ 新增目标</button></div></div>
+      <div class="tip">💡 想停推某目标，关开关即可（配置保留）。<b>推群</b>用企微/飞书/钉钉/QQ/Telegram 机器人；<b>推个人</b>用邮件 / Server酱 / PushPlus / 个人微信（官方通道，仅私聊）。全部密钥走 GitHub Secrets。</div>
+      <div class="card"><div class="card-b" style="padding:6px 18px 14px"><table>
+        <thead><tr><th>名称</th><th>渠道</th><th>地址 / 密钥</th><th>@ / 接收人</th><th>密钥</th><th>启用</th><th>操作</th></tr></thead>
+        <tbody id="tgtBody"></tbody>
+      </table></div></div>
+    </section>
+
+    <!-- AI 研判 -->
+    <section class="view" id="v-ai">
+      <div class="top"><div><h2>AI 研判配置</h2><div class="sub">两道筛选打分 + 近 5 天风险摘要 · 提示词与门槛在 industry/prompts/，改标准不改代码</div></div></div>
+      <div class="card"><div class="card-b" style="max-width:640px">
+        <div class="field"><label>模型接口（OpenAI 兼容 / Kimi）</label><input value="https://api.moonshot.cn/v1/chat/completions"></div>
+        <div class="field"><label>模型</label><select><option>kimi-k3（推荐）</option><option>k3 / k3.1-pro</option><option>DeepSeek</option><option>通义千问</option></select></div>
+        <div class="field"><label>API Key（GitHub Secret: KIMI_API_KEY）</label><input type="password" value="configured" readonly><div class="hint">已配置，不明文回显；更新请在仓库 Settings → Secrets 改。</div></div>
+        <div class="field"><label>研判窗口 / 候选上限</label><input value="近 5 天 · Top 30 条">
+          <div class="hint">按「在野利用 → 严重 → 高危 → 中危」排序，去重并限制每源条数，输出 250–350 字中文研判。</div></div>
+        <div class="field"><label>联网搜索 PoC / EXP（$web_search）</label><select><option>关闭（推荐，避免按次计费）</option><option>开启</option></select></div>
+        <div class="field"><label>失败降级</label><select><option>保留上次摘要 + 告警（推荐）</option><option>回落纯标题列表</option></select></div>
+        <button class="btn primary" onclick="toast('AI 配置已保存（原型）')">保存配置</button>
+        <button class="btn" onclick="toast('已用近 5 天 30 条试跑研判（原型）')">试跑研判</button>
+      </div></div>
+    </section>
+
+    <!-- 定时任务 -->
+    <section class="view" id="v-cron">
+      <div class="top"><div><h2>定时任务</h2><div class="sub">GitHub Actions 驱动，零服务器 · 手动触发走 workflow_dispatch</div></div></div>
+      <div class="card"><div class="card-b" style="max-width:680px">
+        <div class="field"><label>采集+研判 Cron（UTC）</label><input class="cron" value="0 */4 * * *"><div class="hint">每 4 小时抓全部源 → 去重 → AI 研判 → 生成 docs/index.html → 提交回仓库。</div></div>
+        <div class="field"><label>日报推送 Cron（UTC，对应北京 08:35）</label><input class="cron" value="35 0 * * *"><div class="hint">取当天日报 → 按启用渠道推送 → 写 push_log。避开整点防群机器人限流。</div></div>
+        <div class="field"><label>必填 Secret: CRAWL_PWD</label><input type="password" value="configured" readonly><div class="hint">启动密码，防止仓库被 Fork 后直接运行对目标站造成压力；缺失时 Actions 直接失败告警。</div></div>
+        <div class="field"><label>归档保留</label><input value="365 天 · 每源最多 3000 条 · 超限自动清理 + VACUUM"></div>
+        <button class="btn primary" onclick="toast('Cron 配置已保存（原型）')">保存配置</button>
+        <button class="btn" onclick="toast('已手动触发 workflow_dispatch（原型）')">手动触发一次</button>
+      </div></div>
+    </section>
+
+    <!-- 运行日志 -->
+    <section class="view" id="v-logs">
+      <div class="top"><div><h2>运行日志</h2><div class="sub">采集 / 研判 / 推送全程留痕于 SQLite · 失败可重发（幂等键 = 日期 + 渠道）</div></div>
+        <div class="actions"><button class="btn" onclick="toast('已筛选最近失败记录（原型）')">只看失败</button></div></div>
+      <div class="card"><div class="card-b" style="padding:6px 18px 14px"><table>
+        <thead><tr><th>时间</th><th>阶段</th><th>详情</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal"><div class="modal-h"><h3 id="mTitle">编辑</h3><span class="modal-x" onclick="closeModal()">×</span></div>
+    <div class="modal-b" id="mBody"></div><div class="modal-f" id="mFoot"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// —— 导航 ——
+document.getElementById('nav').addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li)return;
+  document.querySelectorAll('#nav li').forEach(x=>x.classList.remove('active'));li.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('v-'+li.dataset.v).classList.add('active');
+});
+function go(v){document.querySelector('#nav li[data-v="'+v+'"]').click()}
+
+// —— 信源 ——
+const sources=[
+  ['Microsoft MSRC','CVRF','msrc.microsoft.com','一手', '08:02','on'],
+  ['CISA KEV','JSON','cisa.gov','一手','08:03','on'],
+  ['NVD','JSON API','nvd.nist.gov','一手','08:04','on'],
+  ['微步在线情报中心','网页','x.threatbook.com','准官方','08:06','on'],
+  ['长亭漏洞库','网页','stack.chaitin.com','准官方','08:07','on'],
+  ['阿里云高危漏洞库','网页','avd.aliyun.com','准官方','08:08','on'],
+  ['斗象漏洞情报中心','JSON','vip.tophant.com','准官方','08:09','on'],
+  ['Palo Alto / Fortinet','JSON/RSS','security.paloaltonetworks.com','一手','08:11','on'],
+  ['FreeBuf / 安全客','OPML','freebuf.com','媒体','08:13','on'],
+  ['BleepingComputer','RSS','bleepingcomputer.com','媒体','08:16','off'],
+  ['安全公众号（wechat2rss）','OPML','rsshub.app','媒体','08:20','off']
+];
+function renderSrc(){
+  document.getElementById('srcBody').innerHTML=sources.map((s,i)=>`<tr><td>${s[0]}</td><td>${s[1]}</td>
+    <td style="color:var(--mut);font-size:11px">${s[2]}</td><td>${s[3]}</td><td>${s[4]}</td>
+    <td><span class="tag ok">正常</span></td>
+    <td><span class="switch ${s[5]}" onclick="toggleSrc(${i},this)"></span></td></tr>`).join('');
+}
+function toggleSrc(i,el){sources[i][5]=sources[i][5]==='on'?'off':'on';el.classList.toggle('on',sources[i][5]==='on')}
+function openOpml(){
+  openModal('导入 OPML 订阅源',`
+    <div class="field"><label>OPML 来源</label>
+      <select id="opmlMode" onchange="toggleOpmlMode()"><option value="url">远程 URL</option><option value="file">本地文件</option></select></div>
+    <div class="field" id="opmlUrl"><label>OPML 地址</label>
+      <input placeholder="https://raw.githubusercontent.com/zer0yu/CyberSecurityRSS/master/CyberSecurityRSS.opml">
+      <div class="hint">社区现成清单：CyberSecurityRSS / Chinese-Security-RSS / awesome-security-feed / wechat2rss / SecWiki / Hacking8。</div></div>
+    <div class="field" id="opmlFile" style="display:none"><label>本地文件路径</label><input placeholder="rss/CustomRSS.opml"></div>
+    <div class="hint">导入后可在 rss/CustomRSS.opml 里增删条目，无需改爬虫代码。</div>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="closeModal();toast('已导入 OPML，新增 12 个订阅源（原型）')">导入</button>`);
+}
+function toggleOpmlMode(){const v=document.getElementById('opmlMode').value;
+  document.getElementById('opmlUrl').style.display=v==='url'?'':'none';
+  document.getElementById('opmlFile').style.display=v==='file'?'':'none'}
+
+// —— 推送目标 ——
+const TGT_TYPE={
+  feishu:{label:'飞书群机器人',ph:'https://open.feishu.cn/open-apis/bot/v2/hook/xxxx',hint:'群设置 → 群机器人 → 添加自定义机器人，复制 Webhook；开了签名校验填密钥。',addr:'Webhook 地址',secret:'签名密钥',at:'@ 指定人'},
+  dingtalk:{label:'钉钉群机器人',ph:'https://oapi.dingtalk.com/robot/send?access_token=xxxx',hint:'群设置 → 智能群助手 → 添加机器人；安全设置选「加签」填密钥，或「自定义关键词」填词。',addr:'Webhook 地址',secret:'加签密钥',at:'@ 手机号'},
+  wecom:{label:'企业微信群机器人',ph:'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxx',hint:'群机器人 → 添加 → 复制 Webhook。无需签名，靠 URL 保密。',addr:'Webhook 地址',at:'@ 手机号'},
+  qq:{label:'QQ 群机器人',ph:'go-cqhttp 推送地址 / QQ 群号',hint:'基于 go-cqhttp，需关闭登录设备锁。',addr:'推送地址'},
+  telegram:{label:'Telegram',ph:'Telegram Bot Token + Chat ID',hint:'需要代理；可与个人/群会话。',addr:'Bot Token / Chat ID'},
+  openclaw:{label:'个人微信（OpenClaw）',ph:'LangBot API 地址，如 http://127.0.0.1:5300',hint:'腾讯官方 openclaw-weixin 通道 + LangBot，扫码登录，只能私聊不能进群；需长期运行 LangBot 并保持登录。',addr:'LangBot API 地址',secret:'API Key',at:'接收人微信'},
+  serverchan:{label:'Server 酱（服务号）',ph:'Server 酱 SendKey（SCT…）',hint:'微信扫码登录 server酱官网拿 SendKey，日报以服务号模板消息推给个人。',addr:'SendKey'},
+  pushplus:{label:'PushPlus',ph:'PushPlus Token',hint:'PushPlus 官网拿 Token，微信推送。',addr:'Token'},
+  email:{label:'邮件',ph:'ops@example.com, zhang@example.com',hint:'多个邮箱英文逗号分隔；SMTP 密钥走 MAIL_PASS Secret。',addr:'收件邮箱'}
+};
+let targets=[
+  {id:1,name:'工作室企微群',type:'wecom',addr:'https://qyapi.weixin.qq.com/...key=****a1',at:'所有人',secret:'',on:true},
+  {id:2,name:'安全运营群（飞书）',type:'feishu',addr:'https://open.feishu.cn/...hook/****b2',at:'张工',secret:'已配置',on:true},
+  {id:3,name:'我的邮箱',type:'email',addr:'287750497@qq.com',at:'',secret:'',on:true},
+  {id:4,name:'我的微信（Server酱）',type:'serverchan',addr:'SCT****d4',at:'',secret:'已配置',on:true},
+  {id:5,name:'个人微信（OpenClaw）',type:'openclaw',addr:'http://127.0.0.1:5300',at:'文件传输助手',secret:'已配置',on:false}
+];
+let editIdx=-1,formType='wecom';
+function renderTgt(){
+  document.getElementById('tgtBody').innerHTML=targets.map((t,i)=>`<tr><td>${t.name}</td><td>${TGT_TYPE[t.type]?.label||t.type}</td>
+    <td style="color:var(--mut);font-family:monospace;font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.addr}">${t.addr}</td>
+    <td>${t.at||'—'}</td><td>${t.secret||'—'}</td>
+    <td><span class="switch ${t.on?'on':''}" onclick="toggleTgt(${i},this)"></span></td>
+    <td><span class="mini" onclick="testTgt(${i})">测试</span> · <span class="mini" onclick="openTargetForm(${i})">编辑</span> · <span class="mini danger" onclick="delTgt(${i})">删除</span></td></tr>`).join('');
+}
+function toggleTgt(i,el){targets[i].on=!targets[i].on;el.classList.toggle('on',targets[i].on)}
+function testTgt(i){toast('正在向「'+targets[i].name+'」发送测试消息…');setTimeout(()=>toast('✓ 测试消息已送达'),800)}
+function openTargetForm(i){
+  editIdx=i;const t=i>=0?targets[i]:{name:'',type:'wecom',addr:'',at:'',secret:'',on:true};
+  formType=t.type;
+  const seg=Object.entries(TGT_TYPE).map(([k,v])=>`<button type="button" data-t="${k}" class="${k===t.type?'on':''}">${v.label}</button>`).join('');
+  const body=`<div class="field"><label>目标名称</label><input id="fName" value="${t.name}" placeholder="例：安全运营群 / 我的邮箱"></div>
+    <div class="seg" id="typeSeg">${seg}</div><div id="dyn"></div>`;
+  const foot=`<button class="btn" onclick="closeModal()">取消</button>
+    ${i>=0?'<button class="mini danger" style="margin-right:auto" onclick="delTgt('+i+')">删除目标</button>':''}
+    <button class="btn primary" onclick="saveTgt()">保存目标</button>`;
+  openModal(i>=0?'编辑推送目标':'新增推送目标',body,foot);
+  document.querySelectorAll('#typeSeg button').forEach(b=>b.onclick=()=>{
+    formType=b.dataset.t;document.querySelectorAll('#typeSeg button').forEach(x=>x.classList.toggle('on',x===b));renderDyn();
+  });
+  renderDyn(t);
+}
+function renderDyn(t){
+  t=t||{};const c=TGT_TYPE[formType];
+  let h=`<div class="field"><label>${c.addr||'地址'}</label><input id="fAddr" value="${t.addr||''}" placeholder="${c.ph}"><div class="hint">${c.hint}</div></div>`;
+  if(c.secret)h+=`<div class="field"><label>${c.secret}（保存后只显示「已配置」）</label><input id="fSecret" type="password" placeholder="${t.secret==='已配置'?'已配置，留空表示不改':'输入密钥'}"></div>`;
+  if(c.at)h+=`<div class="field"><label>${c.at}</label><input id="fAt" value="${t.at||''}" placeholder="${formType==='openclaw'?'填接收人微信（会话标识）':'多人逗号分隔；「所有人」@ 全员'}"><div class="hint">仅在严重/高危/在野利用时 @，避免打扰。</div></div>`;
+  document.getElementById('dyn').innerHTML=h;
+}
+function saveTgt(){
+  const name=document.getElementById('fName').value.trim(),addr=document.getElementById('fAddr').value.trim();
+  if(!name){toast('请填目标名称');return}if(!addr){toast('请填地址');return}
+  const sEl=document.getElementById('fSecret'),aEl=document.getElementById('fAt');
+  const old=editIdx>=0?targets[editIdx]:{};
+  const rec={id:old.id||Date.now(),name,type:formType,addr,
+    at:aEl?aEl.value.trim():'',secret:sEl&&sEl.value.trim()?'已配置':(old.secret||''),on:old.on!==false};
+  if(editIdx>=0)targets[editIdx]=rec;else targets.push(rec);
+  renderTgt();closeModal();toast((editIdx>=0?'已更新':'已新增')+'目标「'+name+'」');
+}
+function delTgt(i){const n=targets[i].name;targets.splice(i,1);renderTgt();closeModal();toast('已删除「'+n+'」')}
+
+// —— 运行日志 ——
+const logs=[
+  ['12-16 17:06','采集','MSRC ✓14 · CISA KEV ✓5 · 微步 ✓9 · Bleeping ✗超时(退避后成功)','ok'],
+  ['12-16 17:06','研判','去重 38→21 · 预筛→9 · AI两道筛 9→6→4 · 摘要 ✓','ok'],
+  ['12-16 08:35','推送','邮件 ✓ · 企微群 ✓ · 飞书群 ✓ · Server酱 ✓','ok'],
+  ['12-15 08:35','推送','Telegram ✗ 代理超时','fail'],
+  ['12-15 08:35','推送','邮件 ✓ · 企微群 ✓','ok']
+];
+function renderLog(){
+  document.getElementById('logBody').innerHTML=logs.map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td>
+    <td style="color:var(--mut)">${l[2]}</td><td><span class="tag ${l[3]}">${l[3]==='ok'?'成功':'失败'}</span></td>
+    <td>${l[3]==='fail'?`<span class="mini" onclick="toast('已重发（幂等键 12-15+Telegram）')">重发</span>`:'—'}</td></tr>`).join('');
+}
+
+// —— 弹层 / 工具 ——
+function openModal(title,body,foot){document.getElementById('mTitle').textContent=title;
+  document.getElementById('mBody').innerHTML=body;document.getElementById('mFoot').innerHTML=foot;
+  document.getElementById('mask').classList.add('show')}
+function closeModal(){document.getElementById('mask').classList.remove('show')}
+let tt;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2300)}
+// —— 登录 / 账号（对应鉴权 Worker 接口）——
+// 原型演示：admin / admin123（真实部署由 Worker 校验 ADMIN_INIT_PASSWORD）
+const DEMO={user:'admin',password:'admin123',role:'owner'};
+let loggedIn=false;
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPwd').value;
+  const err=document.getElementById('loginErr');
+  if(u!==DEMO.user||p!==DEMO.password){err.textContent='账号或密码错误（演示账号 admin / admin123）';return}
+  err.textContent='';loggedIn=true;
+  document.getElementById('loginScreen').classList.add('hide');
+  document.getElementById('sideUname').textContent=u;
+  document.getElementById('sideAvatar').textContent=u[0].toUpperCase();
+  toast('✓ 登录成功，欢迎回来');
+}
+function doLogout(){
+  loggedIn=false;document.getElementById('userMenu').classList.remove('show');
+  document.getElementById('loginScreen').classList.remove('hide');
+  document.getElementById('loginPwd').value='';
+  toast('已退出登录');
+}
+function toggleUserMenu(e){
+  e.stopPropagation();document.getElementById('userMenu').classList.toggle('show');
+}
+document.addEventListener('click',()=>document.getElementById('userMenu').classList.remove('show'));
+function openChangePwd(){
+  document.getElementById('userMenu').classList.remove('show');
+  openModal('修改密码',`
+    <div class="tip">💡 修改成功后 <b>当前会话立即失效</b>，需要用新密码重新登录。密码≥10 位，含大小写字母 / 数字 / 符号中至少 3 类。</div>
+    <div class="field"><label>当前密码</label><input id="cpOld" type="password" placeholder="输入当前密码"></div>
+    <div class="field"><label>新密码</label><input id="cpNew" type="password" placeholder="输入新密码" oninput="checkStrength(this.value)">
+      <div class="pwd-strength"><i id="strBar"></i></div><div class="strength-txt" id="strTxt">密码强度：—</div></div>
+    <div class="field"><label>确认新密码</label><input id="cpConfirm" type="password" placeholder="再次输入新密码"></div>`,
+    `<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="savePwd()">确认修改</button>`);
+}
+function checkStrength(v){
+  const kinds=[/[a-z]/,/[A-Z]/,/[0-9]/,/[^A-Za-z0-9]/].filter(r=>r.test(v)).length;
+  let lv=0,label='弱',cls='';
+  if(v.length>=10&&kinds>=2){lv=1;label='中';cls='mid'}
+  if(v.length>=10&&kinds>=3){lv=2;label='强';cls='good'}
+  const bar=document.getElementById('strBar');
+  bar.style.width=(v?Math.min(100,(v.length/14)*100):0)+'%';
+  bar.className=cls;
+  document.getElementById('strTxt').textContent='密码强度：'+(v?label:'—');
+}
+function savePwd(){
+  const oldP=document.getElementById('cpOld').value;
+  const np=document.getElementById('cpNew').value;
+  const cf=document.getElementById('cpConfirm').value;
+  if(oldP!==DEMO.password){toast('当前密码不正确');return}
+  if(np!==cf){toast('两次输入的新密码不一致');return}
+  if(np.length<10||[/[a-z]/,/[A-Z]/,/[0-9]/,/[^A-Za-z0-9]/].filter(r=>r.test(np)).length<3){
+    toast('新密码需≥10位，且含大小写/数字/符号中至少3类');return}
+  DEMO.password=np;closeModal();
+  document.getElementById('loginPwd').value='';
+  document.getElementById('loginScreen').classList.remove('hide');
+  loggedIn=false;toast('✓ 密码已修改，请用新密码重新登录');
+}
+
+renderSrc();renderTgt();renderLog();
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>病毒资讯日报 · 监测台</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --line:#2a3140;
+    --text:#e6edf3; --muted:#8b949e; --accent:#7f77dd; --accent2:#a78bfa;
+    --critical:#f85149; --high:#f0883e; --medium:#d29922; --low:#3fb950;
+    --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+  .app{display:flex;min-height:100vh}
+  /* 侧栏 */
+  .side{width:220px;background:var(--panel);border-right:1px solid var(--line);padding:22px 0;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 22px 22px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:18px}
+  .brand h1{font-size:15px;font-weight:700}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:400}
+  .nav{list-style:none;padding:0 12px}
+  .nav li{padding:11px 12px;margin:3px 0;border-radius:8px;cursor:pointer;color:var(--muted);display:flex;align-items:center;gap:11px;transition:.15s}
+  .nav li:hover{background:var(--panel2);color:var(--text)}
+  .nav li.active{background:rgba(127,119,221,.16);color:var(--accent2);font-weight:600}
+  .nav .ic{width:18px;text-align:center;font-size:15px}
+  .side-foot{padding:18px 22px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);margin-top:20px}
+  /* 主区 */
+  .main{flex:1;padding:28px 34px;max-width:1200px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+  .top h2{font-size:22px;font-weight:700}
+  .top .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .top-actions{display:flex;gap:9px}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 15px;border-radius:8px;cursor:pointer;font-size:12.5px;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .btn.primary:hover{background:var(--accent2)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  /* 统计卡 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .stat .k{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px}
+  .stat .v{font-size:26px;font-weight:700;margin-top:6px}
+  .stat .d{font-size:11px;margin-top:3px;color:var(--muted)}
+  .stat .d.up{color:var(--critical)}
+  /* 卡片通用 */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:18px;overflow:hidden}
+  .card-h{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .card-h h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card-b{padding:8px 20px 18px}
+  /* 日报事件 */
+  .filters{display:flex;gap:8px;padding:14px 20px 4px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 13px;border-radius:20px;cursor:pointer;font-size:12px;transition:.15s}
+  .chip:hover{color:var(--text);border-color:var(--accent)}
+  .chip.active{background:rgba(127,119,221,.18);color:var(--accent2);border-color:var(--accent)}
+  .incident{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .incident:last-child{border-bottom:none}
+  .sev{width:4px;border-radius:4px;flex-shrink:0}
+  .sev.critical{background:var(--critical)} .sev.high{background:var(--high)}
+  .sev.medium{background:var(--medium)} .sev.low{background:var(--low)}
+  .inc-body{flex:1;min-width:0}
+  .inc-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .tag{font-size:10.5px;padding:2px 8px;border-radius:5px;font-weight:600}
+  .tag.critical{background:rgba(248,81,73,.16);color:var(--critical)}
+  .tag.high{background:rgba(240,136,62,.16);color:var(--high)}
+  .tag.medium{background:rgba(210,153,34,.16);color:var(--medium)}
+  .tag.low{background:rgba(63,185,80,.16);color:var(--low)}
+  .inc-title{font-size:14.5px;font-weight:600;line-height:1.45}
+  .inc-sum{color:var(--muted);font-size:12.5px;margin-top:6px}
+  .inc-meta{display:flex;gap:16px;color:var(--muted);font-size:11.5px;margin-top:8px;flex-wrap:wrap}
+  .inc-meta span{display:flex;align-items:center;gap:4px}
+  .src-tags{display:inline-flex;gap:4px}
+  .src-tags i{font-style:normal;background:var(--panel2);border:1px solid var(--line);padding:1px 6px;border-radius:4px;font-size:10.5px}
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:500;font-size:11.5px}
+  tr:last-child td{border-bottom:none}
+  .status{font-size:11px;padding:2px 8px;border-radius:5px}
+  .status.on{background:rgba(63,185,80,.16);color:var(--low)}
+  .status.off{background:rgba(139,148,158,.16);color:var(--muted)}
+  .status.ok{background:rgba(63,185,80,.16);color:var(--low)}
+  .status.fail{background:rgba(248,81,73,.16);color:var(--critical)}
+  .switch{width:34px;height:19px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;transition:.2s;display:inline-block}
+  .switch::after{content:"";position:absolute;width:13px;height:13px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .switch.on{background:var(--accent)}
+  .switch.on::after{left:18px}
+  .mini{color:var(--accent2);cursor:pointer;font-size:11.5px}
+  .mini:hover{text-decoration:underline}
+  .mini.danger{color:var(--critical)}
+  .tip-bar{background:rgba(127,119,221,.09);border:1px solid rgba(127,119,221,.3);color:var(--muted);
+    padding:11px 15px;border-radius:9px;font-size:12px;margin-bottom:16px;line-height:1.6}
+  .tip-bar b{color:var(--accent2)}
+  .form-hint{color:var(--muted);font-size:11px;margin-top:4px;line-height:1.5}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .field .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .seg button{border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:7px 12px;
+    border-radius:7px;cursor:pointer;font-size:12px;transition:.15s}
+  .seg button.on{border-color:var(--accent);background:rgba(127,119,221,.18);color:var(--accent2);font-weight:600}
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .mask.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:620px;width:100%;max-height:85vh;overflow:auto;box-shadow:var(--shadow)}
+  .modal-h{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal-h h3{font-size:16px}
+  .modal-x{cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+  .modal-b{padding:20px 22px}
+  .modal-f{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:9px}
+  .preview{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:18px;font-size:12.5px;white-space:pre-wrap;line-height:1.8;color:var(--text)}
+  .field{margin-bottom:14px}
+  .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+  .field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:7px;font-size:13px}
+  .toast{position:fixed;bottom:26px;right:26px;background:var(--panel2);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:9px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.25s;z-index:80;font-size:13px}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .view{display:none} .view.active{display:block}
+  @media(max-width:820px){.side{display:none}.stats{grid-template-columns:repeat(2,1fr)}.main{padding:20px 16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">🛡</div>
+      <div><h1>病毒资讯日报</h1><small>监测台 · Virus Daily</small></div>
+    </div>
+    <ul class="nav" id="nav">
+      <li class="active" data-v="overview"><span class="ic">📊</span>日报总览</li>
+      <li data-v="sources"><span class="ic">📡</span>信源管理</li>
+      <li data-v="targets"><span class="ic">📣</span>推送目标</li>
+      <li data-v="logs"><span class="ic">📜</span>发送记录</li>
+      <li data-v="settings"><span class="ic">⚙️</span>系统设置</li>
+    </ul>
+    <div class="side-foot">独立部署 · Cloudflare Workers<br>D1 独立库 · 免费额度内</div>
+  </aside>
+
+  <main class="main">
+    <!-- 日报总览 -->
+    <section class="view active" id="v-overview">
+      <div class="top">
+        <div><h2>今日日报 <span style="color:var(--muted);font-size:14px;font-weight:400">· 2026-12-16</span></h2>
+          <div class="sub">采集 24 源 · 判重后 186 条 · 聚类 12 起事件 · 09:00 已推送</div></div>
+        <div class="top-actions">
+          <button class="btn" onclick="toast('已重新采集六个信源')">↻ 重新采集</button>
+          <button class="btn" onclick="preview()">👁 预览推送</button>
+          <button class="btn" style="border-color:var(--accent);background:rgba(127,119,221,.18);color:var(--accent2)" onclick="sendNow()">➤ 立即推送</button>
+        </div>
+      </div>
+
+      <div class="stats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px">
+        <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 18px">
+          <div style="color:var(--muted);font-size:12px">今日事件</div>
+          <div style="font-size:27px;font-weight:700;margin-top:5px">12</div>
+          <div style="color:var(--low);font-size:11px;margin-top:3px">较昨日 +3</div>
+        </div>
+        <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 18px">
+          <div style="color:var(--muted);font-size:12px">严重 / 高危</div>
+          <div style="font-size:27px;font-weight:700;margin-top:5px;color:var(--critical)">2 / 4</div>
+          <div style="color:var(--muted);font-size:11px;margin-top:3px">需优先处置</div>
+        </div>
+        <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 18px">
+          <div style="color:var(--muted);font-size:12px">独立来源</div>
+          <div style="font-size:27px;font-weight:700;margin-top:5px">9</div>
+          <div style="color:var(--muted);font-size:11px;margin-top:3px">MSRC/CISA/NVD 等</div>
+        </div>
+        <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:16px 18px">
+          <div style="color:var(--muted);font-size:12px">推送状态</div>
+          <div style="font-size:20px;font-weight:700;margin-top:7px;color:var(--low)">✓ 已送达</div>
+          <div style="color:var(--muted);font-size:11px;margin-top:3px">3 个目标全部成功</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h3>🦠 今日病毒事件</h3>
+          <div class="filters" style="padding:0">
+            <button class="chip active" data-f="all" onclick="filter('all',this)">全部</button>
+            <button class="chip" data-f="critical" onclick="filter('critical',this)">严重</button>
+            <button class="chip" data-f="high" onclick="filter('high',this)">高危</button>
+            <button class="chip" data-f="medium" onclick="filter('medium',this)">中危</button>
+          </div>
+        </div>
+        <div class="card-b" id="incident-list"></div>
+      </div>
+    </section>
+
+    <!-- 信源管理 -->
+    <section class="view" id="v-sources">
+      <div class="top"><div><h2>信源管理</h2><div class="sub">六类信源 · 失败自动降级，不影响其它源</div></div>
+        <div class="top-actions"><button class="btn primary" onclick="toast('新增信源表单（原型）')">+ 新增信源</button></div></div>
+      <div class="card"><div class="card-b" style="padding:6px 20px 14px"><table>
+        <thead><tr><th>信源</th><th>类型</th><th>域名白名单</th><th>最后抓取</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="src-body"></tbody>
+      </table></div></div>
+    </section>
+
+    <!-- 推送目标 -->
+    <section class="view" id="v-targets">
+      <div class="top"><div><h2>推送目标</h2><div class="sub">在这里设置日报推给哪些群、哪些人 · 飞书/钉钉/企微群 + 个人 · 密钥保存后不再明文回显</div></div>
+        <div class="top-actions"><button class="btn primary" onclick="openTargetForm()">+ 新增目标</button></div></div>
+      <div class="tip-bar">💡 日报每天 09:00 按下方<b>已启用</b>的目标推送。想停掉某个目标，关掉开关即可，不用删除。个人接收请用 Server 酱或邮件（群机器人只能推群）。</div>
+      <div class="card"><div class="card-b" style="padding:6px 20px 14px"><table>
+        <thead><tr><th>名称</th><th>类型</th><th>Webhook / 地址</th><th>接收人 / @</th><th>密钥</th><th>启用</th><th>操作</th></tr></thead>
+        <tbody id="tgt-body"></tbody>
+      </table></div></div>
+    </section>
+
+    <!-- 发送记录 -->
+    <section class="view" id="v-logs">
+      <div class="top"><div><h2>发送记录</h2><div class="sub">幂等键 = 日期 + 目标，失败可重发</div></div></div>
+      <div class="card"><div class="card-b" style="padding:6px 20px 14px"><table>
+        <thead><tr><th>日期</th><th>目标</th><th>条数</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+        <tbody id="log-body"></tbody>
+      </table></div></div>
+    </section>
+
+    <!-- 系统设置 -->
+    <section class="view" id="v-settings">
+      <div class="top"><div><h2>系统设置</h2><div class="sub">定时计划与 LLM 参数</div></div></div>
+      <div class="card"><div class="card-b" style="padding:18px 22px;max-width:620px">
+        <div class="field"><label>采集时间（Cron · Asia/Shanghai）</label><input value="0 8 * * *"></div>
+        <div class="field"><label>推送时间（Cron · Asia/Shanghai）</label><input value="0 9 * * *"></div>
+        <div class="field"><label>LLM 接口（OpenAI 兼容）</label><input value="https://api.example.com/v1/chat/completions"></div>
+        <div class="field"><label>聚类窗口</label><select><option>48 小时（推荐，对应 AIHOT）</option><option>24 小时</option><option>72 小时</option></select></div>
+        <div class="field"><label>严重度阈值</label><input value="critical≥9 / high≥7 / medium≥5"></div>
+        <button class="btn primary" onclick="toast('设置已保存（原型）')">保存设置</button>
+      </div></div>
+    </section>
+  </main>
+</div>
+
+<div class="mask" id="mask" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-h"><h3 id="m-title">预览</h3><span class="modal-x" onclick="closeModal()">×</span></div>
+    <div class="modal-b" id="m-body"></div>
+    <div class="modal-f" id="m-foot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// 事件数据
+const incidents=[
+  {sev:'critical',title:'新型勒索软件 BlackCat 变种针对 Windows Server 发起攻击',
+   sum:'利用未修补的 SMB 漏洞横向移动，加密卷影副本，主要影响未打补丁的 Windows Server 2019/2022。',
+   srcs:['MSRC','火绒','BleepingComputer'],affect:'Windows Server 2019/2022',n:12,time:'2 小时前'},
+  {sev:'critical',title:'微软 12 月补丁日修复 5 个 Windows 零日漏洞（含 1 个已利用）',
+   sum:'CVE-2026-XXXX 允许攻击者无需交互获取 SYSTEM 权限，已在野利用，建议立即安装 KB506XXXX。',
+   srcs:['MSRC','CISA','NVD'],affect:'Windows 10/11、Server',n:9,time:'4 小时前'},
+  {sev:'high',title:'伪装成 Windows 更新的钓鱼邮件传播 Emotet 木马',
+   sum:'邮件附件为带宏的 Word 文档，诱导启用宏后下载 Emotet，窃取浏览器凭据。',
+   srcs:['360','奇安信','FreeBuf'],affect:'Windows 全版本',n:7,time:'6 小时前'},
+  {sev:'high',title:'银狐木马新变种借「税务稽查通知」钓鱼传播',
+   sum:'针对国内企业财务人员，投递带数字签名的恶意安装包，可远程控制主机。',
+   srcs:['火绒','微步'],affect:'Windows 10/11',n:6,time:'8 小时前'},
+  {sev:'high',title:'Windows 11 24H2 存在本地提权漏洞 CVE-2026-YYYY',
+   sum:'通过特定内核驱动可绕过完整性校验，PoC 已在 GitHub 公开。',
+   srcs:['NVD','The Hacker News'],affect:'Windows 11 24H2',n:5,time:'10 小时前'},
+  {sev:'high',title:'恶意 Chrome 扩展劫持剪贴板替换加密货币地址',
+   sum:'扩展伪装成「Windows 安全助手」，上架 Chrome 商店后被下载超 2 万次。',
+   srcs:['BleepingComputer'],affect:'Windows 浏览器',n:4,time:'12 小时前'},
+  {sev:'medium',title:'QakBot 僵尸网络借助 OneNote 附件卷土重来',
+   sum:'用内嵌脚本的 OneNote 文件规避邮件网关检测，下载后释放 QakBot。',
+   srcs:['卡巴斯基','嘶吼'],affect:'Windows 全版本',n:3,time:'14 小时前'},
+  {sev:'medium',title:'虚假 Windows 激活工具捆绑挖矿木马',
+   sum:'搜索「Windows 激活」的下载站投毒，后台运行 XMRig 占用 CPU。',
+   srcs:['360'],affect:'Windows 10/11',n:3,time:'16 小时前'},
+  {sev:'low',title:'安全厂商发布 12 月恶意软件家族活跃度报告',
+   sum:'本月 Emotet、Agent Tesla、Lokibot 活跃度上升，建议加强邮件网关过滤。',
+   srcs:['FreeBuf'],affect:'—',n:2,time:'18 小时前'}
+];
+const SEV={critical:'严重',high:'高危',medium:'中危',low:'低危'};
+function renderInc(f='all'){
+  const list=incidents.filter(x=>f==='all'||x.sev===f);
+  document.getElementById('incident-list').innerHTML=list.map(x=>`
+    <div class="incident">
+      <div class="sev ${x.sev}"></div>
+      <div class="inc-body">
+        <div class="inc-top"><span class="tag ${x.sev}">${SEV[x.sev]}</span><span class="inc-title">${x.title}</span></div>
+        <div class="inc-sum">${x.sum}</div>
+        <div class="inc-meta">
+          <span>🖥 ${x.affect}</span>
+          <span class="src-tags">来源 ${x.srcs.map(s=>'<i>'+s+'</i>').join('')}</span>
+          <span>🔥 热度 ${x.n}</span><span>🕐 ${x.time}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function filter(f,el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');renderInc(f)}
+
+// 信源
+const sources=[
+  ['微软安全响应中心 MSRC','官方公告','msrc.microsoft.com','08:02','on'],
+  ['CISA 警报','官方公告','cisa.gov','08:03','on'],
+  ['NVD 漏洞库','漏洞库','nvd.nist.gov','08:04','on'],
+  ['火绒安全实验室','厂商博客','huorong.cn','08:06','on'],
+  ['360 威胁情报中心','威胁情报','ti.360.cn','08:07','on'],
+  ['奇安信威胁情报','威胁情报','ti.qianxin.com','08:08','on'],
+  ['卡巴斯基安全博客','厂商博客','securelist.com','08:11','on'],
+  ['FreeBuf','安全媒体','freebuf.com','08:13','on'],
+  ['嘶吼','安全媒体','4hou.com','08:14','on'],
+  ['BleepingComputer','安全媒体','bleepingcomputer.com','08:16','on'],
+  ['The Hacker News','安全媒体','thehackernews.com','08:18','on'],
+  ['安全类公众号（RSSHub）','公众号','rsshub.app','08:25','off']
+];
+function renderSrc(){
+  document.getElementById('src-body').innerHTML=sources.map((s,i)=>`
+    <tr><td>${s[0]}</td><td>${s[1]}</td><td style="color:var(--muted)">${s[2]}</td><td>${s[3]}</td>
+    <td><span class="status ${s[4]}">${s[4]==='on'?'启用':'停用'}</span></td>
+    <td><span class="switch ${s[4]}" onclick="toggleSrc(${i},this)"></span> <span class="mini" onclick="toast('已抓取 '+sources[${i}][0])">抓取</span></td></tr>`).join('');
+}
+function toggleSrc(i,el){sources[i][4]=sources[i][4]==='on'?'off':'on';el.classList.toggle('on');el.parentElement.previousElementSibling.className='status '+sources[i][4];el.parentElement.previousElementSibling.textContent=sources[i][4]==='on'?'启用':'停用'}
+
+// 推送目标 —— 每条：id,name,type,webhook,at,secret,enabled
+// type: feishu/dingtalk/wecom/openclaw/serverchan/email
+const TGT_TYPE={
+  feishu:{label:'飞书群机器人',placeholder:'https://open.feishu.cn/open-apis/bot/v2/hook/xxxx',
+    hint:'在飞书群 → 设置 → 群机器人 → 添加自定义机器人，复制 Webhook；若开了签名校验，把密钥填到下方。'},
+  dingtalk:{label:'钉钉群机器人',placeholder:'https://oapi.dingtalk.com/robot/send?access_token=xxxx',
+    hint:'钉钉群 → 群设置 → 智能群助手 → 添加自定义机器人；安全设置选「加签」时填密钥，或选「自定义关键词」填词。'},
+  wecom:{label:'企业微信群机器人',placeholder:'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxxx',
+    hint:'企微群 → 群机器人 → 添加，复制 Webhook 即可。企微无需签名，靠 URL 保密，别外传。'},
+  openclaw:{label:'个人微信（OpenClaw）',placeholder:'LangBot API 地址，如 http://127.0.0.1:5300',
+    hint:'文章里的腾讯官方通道：微信扫码登录 openclaw-weixin（腾讯域名 ilinkai.weixin.qq.com），经 LangBot 转发到你的个人微信。只能私聊、不能进群；需长期运行 LangBot 并保持登录。',
+    addrLabel:'LangBot API 地址',secretLabel:'API Key',atLabel:'接收人微信',
+    atPlaceholder:'填接收人微信用户 ID / 昵称（LangBot 会话标识）'},
+  serverchan:{label:'Server 酱（个人·服务号）',placeholder:'Server 酱 SendKey（SCT…）',
+    hint:'最简单的推个人方式：微信扫码登录 server酱官网拿 SendKey，日报以服务号模板消息推给你。稳定、无需挂服务，但与下面 OpenClaw 是两套东西。'},
+  email:{label:'邮件（个人/多人）',placeholder:'zhangsan@example.com, ops@example.com',
+    hint:'多个邮箱用英文逗号分隔；需服务端配好邮件通道（如 Resend / SMTP），密钥在 Secrets 里配。'}
+};
+let targets=[
+  {id:1,name:'安全运营群',type:'feishu',webhook:'https://open.feishu.cn/open-apis/bot/v2/hook/****a1',at:'所有人',secret:'已配置',enabled:true},
+  {id:2,name:'IT 运维群',type:'dingtalk',webhook:'https://oapi.dingtalk.com/robot/send?access_token=****b2',at:'138****0000',secret:'已配置',enabled:true},
+  {id:3,name:'应急响应群',type:'wecom',webhook:'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=****c3',at:'所有人',secret:'无需签名',enabled:true},
+  {id:4,name:'张工（个人）',type:'serverchan',webhook:'SCT****d4',at:'—',secret:'已配置',enabled:false},
+  {id:5,name:'我自己的微信',type:'openclaw',webhook:'http://127.0.0.1:5300',at:'文件传输助手',secret:'已配置',enabled:false}
+];
+// 打开表单（i=-1 为新增）
+function _openForm(i){
+  window._editIdx=i;
+  const t=i>=0?targets[i]:{name:'',type:'feishu',webhook:'',at:'',secret:'',enabled:true};
+  window._formType=t.type;
+  const seg=Object.entries(TGT_TYPE).map(([k,v])=>
+    `<button type="button" class="${k===t.type?'on':''}" data-t="${k}" onclick="pickType('${k}')">${v.label}</button>`).join('');
+  const body=`
+    <div class="field"><label>目标名称</label><input id="f-name" value="${t.name}" placeholder="例：安全运营群 / 张工（个人）"></div>
+    <div class="seg" id="type-seg">${seg}</div>
+    <div id="dyn-fields"></div>`;
+  const foot=`<button class="btn" onclick="closeModal()">取消</button>
+    ${i>=0?`<button class="mini danger" style="margin-right:auto" onclick="delTarget(${i})">删除目标</button>`:''}
+    <button class="btn primary" onclick="saveTarget()">保存目标</button>`;
+  openModal(i>=0?'编辑推送目标':'新增推送目标',body,foot);
+  renderDyn();
+}
+function pickType(k){
+  window._formType=k;
+  document.querySelectorAll('#type-seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));
+  renderDyn();
+}
+function renderDyn(){
+  const ty=window._formType, cfg=TGT_TYPE[ty];
+  const t=window._editIdx>=0?targets[window._editIdx]:{webhook:'',at:'',secret:''};
+  const addrLabel=cfg.addrLabel||'Webhook / 地址';
+  const hasSecret=(ty==='feishu'||ty==='dingtalk'||ty==='openclaw');
+  const secretLabel=cfg.secretLabel||'签名密钥（可选，留空不校验）';
+  const secretHint=ty==='openclaw'?'LangBot 后台生成的 API Key，保存后只显示「已配置」。':'保存后不再明文回显，只显示「已配置」。飞书填签名密钥，钉钉填加签密钥。';
+  const hasAt=(ty==='feishu'||ty==='dingtalk'||ty==='wecom'||ty==='openclaw');
+  const atLabel=cfg.atLabel||'@ 指定人（可选）';
+  const atPlaceholder=cfg.atPlaceholder||'飞书填姓名/open_id，钉钉/企微填手机号，多人逗号分隔；填「所有人」@ 全员';
+  const atHint=ty==='openclaw'?'个人微信无 @ 功能，这里填的是日报发给哪个微信好友（会话标识）。':'仅在严重/高危事件时 @ 人，避免打扰。留空则不 @。';
+  document.getElementById('dyn-fields').innerHTML=`
+    <div class="field"><label>${addrLabel}</label><input id="f-webhook" value="${t.webhook}" placeholder="${cfg.placeholder}">
+      <div class="form-hint">${cfg.hint}</div></div>
+    ${hasSecret?`
+    <div class="field"><label>${secretLabel}</label><input id="f-secret" type="password" placeholder="${ty==='openclaw'?'LangBot API Key':'开了签名校验才需要填；已配置则留空'}">
+      <div class="form-hint">${secretHint}</div></div>`:''}
+    ${hasAt?`
+    <div class="field"><label>${atLabel}</label><input id="f-at" value="${t.at||''}" placeholder="${atPlaceholder}">
+      <div class="form-hint">${atHint}</div></div>`:''}`;
+}
+function openTargetForm(){_openForm(-1)}
+function editTarget(i){_openForm(i)}
+function saveTarget(){
+  const name=document.getElementById('f-name').value.trim();
+  const webhook=document.getElementById('f-webhook').value.trim();
+  const secretEl=document.getElementById('f-secret');
+  const atEl=document.getElementById('f-at');
+  if(!name){toast('请填目标名称');return}
+  if(!webhook){toast('请填 Webhook / 地址');return}
+  const i=window._editIdx;
+  const old=i>=0?targets[i]:{};
+  const rec={id:old.id||Date.now(),name,type:window._formType,webhook,
+    at:atEl?atEl.value.trim():'',
+    secret:secretEl&&secretEl.value.trim()?'已配置':(old.secret||''),
+    enabled:old.enabled!==false};
+  if(i>=0)targets[i]=rec;else targets.push(rec);
+  renderTgt();closeModal();
+  toast((i>=0?'已更新':'已新增')+'目标「'+name+'」'+(rec.enabled?'（已启用）':'（未启用）'));
+}
+function delTarget(i){
+  const name=targets[i].name;targets.splice(i,1);renderTgt();closeModal();toast('已删除目标「'+name+'」');
+}
+function renderTgt(){
+  document.getElementById('tgt-body').innerHTML=targets.map((t,i)=>`
+    <tr><td>${t.name}</td><td>${TGT_TYPE[t.type]?.label||t.type}</td>
+    <td style="color:var(--muted);font-family:monospace;font-size:11px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.webhook}">${t.webhook}</td>
+    <td>${t.at||'—'}</td><td>${t.secret||'—'}</td>
+    <td><span class="switch ${t.enabled?'on':''}" onclick="toggleTgt(${i},this)"></span></td>
+    <td><span class="mini" onclick="testTarget(${i})">测试</span> ·
+        <span class="mini" onclick="editTarget(${i})">编辑</span> ·
+        <span class="mini danger" onclick="delTarget(${i})">删除</span></td></tr>`).join('');
+}
+function toggleTgt(i,el){targets[i].enabled=!targets[i].enabled;el.classList.toggle('on',targets[i].enabled)}
+function testTarget(i){
+  toast('正在向「'+targets[i].name+'」发送测试消息…');
+  setTimeout(()=>toast('✓ 测试消息已送达 '+targets[i].name),800);
+}
+
+// 发送记录
+const logs=[
+  ['2026-12-16','安全运营群','12','ok','09:00:12'],
+  ['2026-12-16','IT 运维群','12','ok','09:00:14'],
+  ['2026-12-16','应急响应群','12','ok','09:00:15'],
+  ['2026-12-15','安全运营群','9','ok','09:00:11'],
+  ['2026-12-15','IT 运维群','9','fail','09:00:13'],
+  ['2026-12-14','安全运营群','7','ok','09:00:09']
+];
+function renderLog(){
+  document.getElementById('log-body').innerHTML=logs.map(l=>`
+    <tr><td>${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td>
+    <td><span class="status ${l[3]}">${l[3]==='ok'?'成功':'失败'}</span></td><td>${l[4]}</td>
+    <td>${l[3]==='fail'?`<span class="mini" onclick="toast('已重发（幂等键 ${l[0]}+${l[1]}）')">重发</span>`:'—'}</td></tr>`).join('');
+}
+
+// 弹层
+function openModal(title,body,foot){document.getElementById('m-title').textContent=title;document.getElementById('m-body').innerHTML=body;document.getElementById('m-foot').innerHTML=foot;document.getElementById('mask').classList.add('show')}
+function closeModal(){document.getElementById('mask').classList.remove('show')}
+function preview(){
+  const md=`【Windows 病毒资讯日报】2026-12-16\n\n今日监测 24 个信源，判重后 186 条，聚类 12 起事件。\n\n🔴 严重\n1. 新型勒索软件 BlackCat 变种攻击 Windows Server\n   利用未修补 SMB 漏洞横向移动，建议立即打补丁。\n2. 微软 12 月补丁日修复 5 个零日漏洞（1 个已利用）\n\n🟠 高危（4 起）\n· 伪装 Windows 更新的钓鱼邮件传播 Emotet\n· 银狐木马新变种借税务通知钓鱼\n· Windows 11 24H2 提权漏洞 PoC 公开\n· 恶意 Chrome 扩展劫持剪贴板\n\n🟡 中危（3 起）· 低危（1 起）\n\n—— 由病毒资讯日报系统自动生成`;
+  openModal('推送预览（Markdown 渲染）',`<div class="preview">${md}</div>`,`<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="closeModal();sendNow()">确认推送</button>`);
+}
+function sendNow(){toast('正在推送到 3 个目标…');setTimeout(()=>toast('✓ 推送完成：3 成功 / 0 失败'),900)}
+let tt;function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+
+// 导航
+document.getElementById('nav').addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li)return;
+  document.querySelectorAll('#nav li').forEach(x=>x.classList.remove('active'));li.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('v-'+li.dataset.v).classList.add('active');
+});
+renderInc();renderSrc();renderTgt();renderLog();
+</script>
+</body>
+</html>

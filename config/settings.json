@@ -1,0 +1,28 @@
+{
+  "api_base": "https://virus.12388456.xyz",
+  "user_agent": "Mozilla/5.0 (compatible; VirusDaily/1.0; +https://virus.12388456.xyz)",
+  "timeout": 15,
+  "retries": 1,
+  "max_per_source": 40,
+  "max_total": 400,
+  "retention_days": 365,
+  "max_per_source_rows": 3000,
+  "max_cves": 60,
+  "max_incidents": 6,
+  "summary_days": 5,
+  "summary_max_items": 30,
+  "opml_file": "rss/CustomRSS.opml",
+  "keywords": [
+    "windows", "win32", "windows 11", "microsoft", "ransom", "勒索", "lockbit", "blackcat",
+    "trojan", "木马", "malware", "病毒", "挖矿", "botnet", "僵尸网络", "phishing", "钓鱼",
+    "0day", "zero-day", "exploit", "在野利用", "poc", "rce", "提权", "privilege escalation",
+    "kernel", "office", "exchange", "remote desktop", "rdp", "smb", "active directory",
+    "cve-", "cvss", "critical", "严重", "高危", "补丁", "patch tuesday", "kev"
+  ],
+  "ai": {
+    "enabled": false,
+    "api_url": "",
+    "model": "",
+    "api_key_env": "VD_AI_KEY"
+  }
+}
