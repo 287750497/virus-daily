@@ -127,6 +127,23 @@ def send(t, text, high_only):
     raise RuntimeError(f"未实现的渠道 {typ}")
 
 
+def report_push(name, channel, mode, status, detail):
+    """推送结果回传 Worker（cfg:pushlog 环形缓冲），失败静默不影响推送主流程。"""
+    try:
+        base = (CFG.get("api_base") or "https://virus.12388456.xyz").rstrip("/")
+        payload = json.dumps({
+            "at": bj_now().strftime("%m-%d %H:%M"),
+            "name": name, "channel": channel, "mode": mode,
+            "status": status, "detail": str(detail)[:300],
+        }, ensure_ascii=False).encode("utf-8")
+        http_fetch(base + "/api/publish/pushlog", CFG,
+                   headers={"content-type": "application/json",
+                            "x-publish-token": TOKEN},
+                   method="POST", body=payload)
+    except Exception as e:
+        log(f"推送日志回传失败（不影响推送）：{e}", "WARN")
+
+
 def openclaw_send(t, text):
     """个人微信推送。两种桥：
     - 常驻桥：addr 直接是 http(s) 桥地址，POST /send + Bearer secret
@@ -182,9 +199,11 @@ def run(retry=False, test=False):
                     r = r[1]
                 ok += 1
                 log(f"✓ 测试消息已发 {t['name']}（{t.get('type')}）：{str(r)[:100]}")
+                report_push(t.get("name", ""), t.get("type", ""), "test", "ok", str(r)[:120])
             except Exception as e:
                 fail += 1
                 log(f"✗ 测试失败 {t['name']}：{e}", "WARN")
+                report_push(t.get("name", ""), t.get("type", ""), "test", "fail", str(e)[:200])
         log(f"推送测试完成：成功 {ok} / 失败 {fail}")
         if fail and not ok:
             raise SystemExit(1)
@@ -209,10 +228,12 @@ def run(retry=False, test=False):
             if isinstance(r, tuple):
                 r = r[1]
             store.mark_push(key, t.get("type", ""), t.get("name", ""), "ok", str(r)[:120])
+            report_push(t.get("name", ""), t.get("type", ""), "push", "ok", str(r)[:120])
             ok += 1
             log(f"✓ 已推送 {t['name']}（{t.get('type')}）")
         except Exception as e:
             store.mark_push(key, t.get("type", ""), t.get("name", ""), "fail", str(e))
+            report_push(t.get("name", ""), t.get("type", ""), "push", "fail", str(e)[:200])
             fail += 1
             log(f"✗ 推送失败 {t['name']}：{e}", "WARN")
     result = {"ok": ok, "fail": fail, "skip": skip, "push": store.push_status_today()}
