@@ -185,7 +185,7 @@
     </section>
 
     <section class="view" id="v-ai">
-      <div class="top"><div><h2>AI 研判配置</h2><div class="sub">两道筛选打分 + 近 5 天风险摘要 · 改标准不改代码</div></div></div>
+      <div class="top"><div><h2>AI 研判配置</h2><div class="sub">两道筛选打分 + 近 5 天风险摘要 · 改标准不改代码<br>不配置时自动用 Cloudflare Workers AI 兜底（免费额度，无需 Key）；都不可用才回落规则摘要</div></div></div>
       <div class="card"><div class="card-b" style="max-width:640px">
         <div class="field"><label>模型接口（OpenAI 兼容 / Kimi）</label><input id="aiUrl"></div>
         <div class="field"><label>模型</label><input id="aiModel"></div>
@@ -420,8 +420,23 @@ function renderTgt(){
     <td style="color:var(--mut);font-family:monospace;font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(t.addr)}">${esc(t.addr)}</td>
     <td>${esc(t.at||'—')}</td><td>${esc(t.secret||'—')}</td>
     <td><span class="switch ${t.on?'on':''}" onclick="toggleTgt(${i})"></span></td>
-    <td><span class="mini" onclick="testTgt(${i})">测试</span> · <span class="mini" onclick="openTargetForm(${i})">编辑</span> · <span class="mini danger" onclick="delTgt(${i})">删除</span></td></tr>`).join('')
+    <td><span class="mini" onclick="testTgt(${i})">测试</span> · <span class="mini" onclick="openTgtLog(${i})">日志</span> · <span class="mini" onclick="openTargetForm(${i})">编辑</span> · <span class="mini danger" onclick="delTgt(${i})">删除</span></td></tr>`).join('')
     :'<tr><td colspan="7" style="text-align:center;color:var(--mut);padding:18px">暂无推送目标，点「+ 新增目标」添加</td></tr>';
+}
+async function openTgtLog(i){
+  const t=CFG.targets[i];
+  openModal('发送记录 · '+t.name,'<div style="color:var(--mut);font-size:13px">加载中…</div>','<button class="btn" onclick="closeModal()">关闭</button>');
+  const r=await api('/api/pushlog?name='+encodeURIComponent(t.name));
+  if(!r.ok){openModal('发送记录 · '+t.name,'<div class="hint">'+esc(r.error||('加载失败 HTTP '+(r.status||0)))+'</div>','<button class="btn" onclick="closeModal()">关闭</button>');return}
+  const rows=r.rows||[];
+  const body=rows.length?`<table style="width:100%;font-size:12.5px;border-collapse:collapse">
+    <thead><tr style="text-align:left;color:var(--mut)"><th style="padding:6px 8px;border-bottom:1px solid var(--line)">时间</th><th style="padding:6px 8px;border-bottom:1px solid var(--line)">类型</th><th style="padding:6px 8px;border-bottom:1px solid var(--line)">状态</th><th style="padding:6px 8px;border-bottom:1px solid var(--line)">详情</th></tr></thead>
+    <tbody>${rows.map(x=>`<tr><td style="padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap">${esc(x.at)}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid var(--line)">${x.mode==='test'?'测试':'日报'}</td>
+      <td style="padding:6px 8px;border-bottom:1px solid var(--line)"><span class="tag ${x.status==='fail'?'err':'ok'}">${x.status==='fail'?'失败':'成功'}</span></td>
+      <td style="padding:6px 8px;border-bottom:1px solid var(--line);color:var(--mut);max-width:260px;word-break:break-all">${esc(x.detail||'—')}</td></tr>`).join('')}</tbody></table>`
+    :'<div class="hint" style="padding:12px 0">暂无发送记录。点「测试」或等下次日报推送后这里会出现记录。</div>';
+  openModal('发送记录 · '+t.name+'（最近 '+rows.length+' 条）',body,'<button class="btn" onclick="closeModal()">关闭</button>');
 }
 async function toggleTgt(i){if(!canWrite())return;CFG.targets[i].on=!CFG.targets[i].on;renderTgt();await saveCfg('targets',CFG.targets);renderOverview(await currentDaily())}
 async function testTgt(i){await runAction('test','测试「'+CFG.targets[i].name+'」',CFG.targets[i].name)}

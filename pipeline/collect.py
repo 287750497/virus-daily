@@ -113,7 +113,7 @@ def build_incidents(items, limit):
 
 
 def ai_summary(items, ai):
-    """有 Key 走 OpenAI 兼容接口；无 Key/失败降级规则摘要，明确标注不冒充 AI。"""
+    """三级降级：管理端/OpenAI 兼容配置 → Workers AI 兜底（Worker 代理）→ 规则摘要。"""
     days = int(CFG.get("summary_days", 5))
     top = items[: int(CFG.get("summary_max_items", 30))]
     api_url = ai.get("apiUrl") or os.environ.get("VD_AI_URL", "")
@@ -136,15 +136,37 @@ def ai_summary(items, ai):
                 return {"model": model, "text": text,
                         "foot": f"基于近 {days} 天 {len(top)} 条候选 · {model} · {bj_now():%Y-%m-%d %H:%M:%S}"}
         except Exception as e:
-            log(f"AI 研判失败，降级为规则摘要：{e}", "WARN")
+            log(f"AI 研判失败（{model}），尝试 Workers AI 兜底：{e}", "WARN")
+    elif api_url or model or key:
+        log("AI 配置不完整（需 apiUrl+model+key 三者齐全），走默认 AI 兜底", "WARN")
+    # Workers AI 兜底：走 Worker /api/publish/ai-summary（PUBLISH_TOKEN 鉴权，免费额度）
+    if TOKEN:
+        try:
+            lines = [f"[{severity(x)}] {x.get('title', '')[:120]} | {x.get('source', '')}" for x in top]
+            payload = json.dumps({"items": lines}, ensure_ascii=False).encode("utf-8")
+            raw, status = common.http_fetch(
+                (CFG.get("api_base") or "https://virus.12388456.xyz").rstrip("/") + "/api/publish/ai-summary",
+                CFG, method="POST", body=payload,
+                headers={"content-type": "application/json", "x-publish-token": TOKEN})
+            j = json.loads(raw)
+            if status == 200 and j.get("ok") and j.get("text"):
+                m = j.get("model", "workers-ai")
+                log(f"✓ AI 研判完成（Workers AI 兜底 {m}）")
+                return {"model": m, "text": j["text"].strip(),
+                        "foot": f"基于近 {days} 天 {len(top)} 条候选 · {m}（CF 默认） · {bj_now():%Y-%m-%d %H:%M:%S}"}
+            log(f"Workers AI 兜底失败（HTTP {status}：{j.get('error', '')}），降级规则摘要", "WARN")
+        except Exception as e:
+            log(f"Workers AI 兜底异常，降级规则摘要：{e}", "WARN")
+    else:
+        log("未设置 PUBLISH_TOKEN，无法走 Workers AI 兜底", "WARN")
     # 规则摘要（诚实标注）
     lines = []
     for x in top[:8]:
         lines.append(f"· [{ {'critical': '严重', 'high': '高危', 'mid': '中危'}[severity(x)] }] {x.get('title', '')[:110]}（{x.get('source', '')}）")
-    text = (f"当前未配置 AI Key，以下为按「在野利用 → 严重 → 高危 → 中危」排序的规则摘要，共 {len(top)} 条候选：\n"
+    text = (f"当前未配置 AI 且 Workers AI 兜底不可用，以下为按「在野利用 → 严重 → 高危 → 中危」排序的规则摘要，共 {len(top)} 条候选：\n"
             + "\n".join(lines)
             + f"\n建议优先处置在野利用与严重级条目，24 小时内完成补丁验证。")
-    return {"model": "规则摘要（未配置 AI Key）", "text": text,
+    return {"model": "规则摘要（AI 均不可用）", "text": text,
             "foot": f"规则降级 · 近 {days} 天 {len(top)} 条候选 · 生成失败时保留上次摘要 · {bj_now():%Y-%m-%d %H:%M:%S}"}
 
 
