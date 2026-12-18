@@ -360,12 +360,73 @@ export default {
       return json({ ok: true, msg: "日报已发布到 KV", cves: data.cves.length, incidents: data.incidents.length });
     }
 
+    // 推送日志回传（流水线 PUBLISH_TOKEN）：环形缓冲 100 条，供管理端「日志」按钮查看
+    if (path === "/api/publish/pushlog" && method === "POST") {
+      if (!env.PUBLISH_TOKEN || !ctEqual(String(request.headers.get("x-publish-token") || ""), env.PUBLISH_TOKEN)) {
+        return json({ ok: false, error: "发布令牌无效或未配置 PUBLISH_TOKEN" }, 401);
+      }
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "请求格式错误" }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "日志数据必须是对象" }, 400);
+      const rec = {
+        at: String(body.at || bjTime(Date.now())),
+        name: String(body.name || "").slice(0, 80),
+        channel: String(body.channel || "").slice(0, 20),
+        mode: String(body.mode || "").slice(0, 10),
+        status: body.status === "fail" ? "fail" : "ok",
+        detail: String(body.detail || "").slice(0, 300),
+      };
+      if (!rec.name) return json({ ok: false, error: "缺少 name" }, 400);
+      const list = (await env.AUTH.get("cfg:pushlog", "json")) || [];
+      list.push(rec);
+      await env.AUTH.put("cfg:pushlog", JSON.stringify(list.slice(-100)));
+      return json({ ok: true, msg: "推送日志已记录" });
+    }
+
+    // AI 研判兜底（流水线 PUBLISH_TOKEN）：管理端/环境变量都没配 AI 时走 Workers AI
+    if (path === "/api/publish/ai-summary" && method === "POST") {
+      if (!env.PUBLISH_TOKEN || !ctEqual(String(request.headers.get("x-publish-token") || ""), env.PUBLISH_TOKEN)) {
+        return json({ ok: false, error: "发布令牌无效或未配置 PUBLISH_TOKEN" }, 401);
+      }
+      if (!env.AI) return json({ ok: false, error: "Worker 未绑定 Workers AI" }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: "请求格式错误" }, 400); }
+      const items = Array.isArray(body?.items) ? body.items.slice(0, 20) : [];
+      if (!items.length) return json({ ok: false, error: "缺少 items" }, 400);
+      const content =
+        "你是 Windows 病毒与漏洞情报分析师。基于以下候选情报，输出 250-350 字中文风险研判，" +
+        "按「在野利用 → 严重 → 高危 → 中危」排序，指出最应优先处置的 2-3 个漏洞/事件与处置建议，不要编造未给出的信息：\n" +
+        items.map((t, i) => `${i + 1}. ${String(t).slice(0, 130)}`).join("\n");
+      try {
+        const result = await env.AI.run("@cf/qwen/qwen2.5-coder-32b-instruct", {
+          messages: [{ role: "user", content }],
+          max_tokens: 700,
+          temperature: 0.3,
+        });
+        const text = String(result?.response || "").trim();
+        if (!text) return json({ ok: false, error: "AI 返回空内容" }, 502);
+        return json({ ok: true, model: "@cf/qwen/qwen2.5-coder-32b-instruct", text });
+      } catch (e) {
+        return json({ ok: false, error: "AI 调用失败：" + String(e?.message || e).slice(0, 200) }, 502);
+      }
+    }
+
     if (path === "/health") return json({ ok: true, service: "virus-daily-auth", kv: !!env.AUTH, d1: false });
     if (path === "/favicon.ico") return new Response(null, { status: 204 });
     if (path === "/api/status" && (method === "GET" || method === "HEAD")) return json(await statusPayload(env));
     if (path === "/api/data/daily" && (method === "GET" || method === "HEAD")) {
       const val = await env.AUTH.get("cfg:daily", "json");
       return json({ ok: true, data: val ?? null, updated: !!val });
+    }
+
+    // 推送发送记录（登录可读；?name= 按目标名过滤，最新在前）
+    if (path === "/api/pushlog" && method === "GET") {
+      const s = await verifySession(request, env);
+      if (!s) return json({ ok: false, error: "未登录" }, 401);
+      const all = (await env.AUTH.get("cfg:pushlog", "json")) || [];
+      const name = url.searchParams.get("name") || "";
+      const rows = (name ? all.filter((r) => r.name === name) : all).slice(-100).reverse();
+      return json({ ok: true, rows });
     }
 
     // 登录

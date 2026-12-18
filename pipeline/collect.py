@@ -127,7 +127,7 @@ def ai_summary(items, ai):
                 content += f"{i}. [{severity(x)}] {x.get('title', '')[:120]} | {x.get('source', '')}\n"
             payload = {"model": model, "messages": [{"role": "user", "content": content}], "temperature": 0.3}
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            raw, status = common.http_fetch(api_url, CFG, method="POST", body=body,
+            raw, status = common.http_fetch(api_url, CFG, method="POST", body=body, timeout=45,
                                             headers={"content-type": "application/json", "authorization": f"Bearer {key}"})
             j = json.loads(raw)
             text = j["choices"][0]["message"]["content"].strip()
@@ -142,18 +142,19 @@ def ai_summary(items, ai):
     # Workers AI 兜底：走 Worker /api/publish/ai-summary（PUBLISH_TOKEN 鉴权，免费额度）
     if TOKEN:
         try:
-            lines = [f"[{severity(x)}] {x.get('title', '')[:120]} | {x.get('source', '')}" for x in top]
+            # 32B 模型处理 40+ 条输入会逼近默认 15s 超时；限 20 条 + 放宽到 45s，研判质量不受影响
+            lines = [f"[{severity(x)}] {x.get('title', '')[:120]} | {x.get('source', '')}" for x in top[:20]]
             payload = json.dumps({"items": lines}, ensure_ascii=False).encode("utf-8")
             raw, status = common.http_fetch(
                 (CFG.get("api_base") or "https://virus.12388456.xyz").rstrip("/") + "/api/publish/ai-summary",
-                CFG, method="POST", body=payload,
+                CFG, method="POST", body=payload, timeout=45,
                 headers={"content-type": "application/json", "x-publish-token": TOKEN})
             j = json.loads(raw)
             if status == 200 and j.get("ok") and j.get("text"):
                 m = j.get("model", "workers-ai")
                 log(f"✓ AI 研判完成（Workers AI 兜底 {m}）")
                 return {"model": m, "text": j["text"].strip(),
-                        "foot": f"基于近 {days} 天 {len(top)} 条候选 · {m}（CF 默认） · {bj_now():%Y-%m-%d %H:%M:%S}"}
+                        "foot": f"基于近 {days} 天 {min(len(top), 20)} 条候选 · {m}（CF 默认） · {bj_now():%Y-%m-%d %H:%M:%S}"}
             log(f"Workers AI 兜底失败（HTTP {status}：{j.get('error', '')}），降级规则摘要", "WARN")
         except Exception as e:
             log(f"Workers AI 兜底异常，降级规则摘要：{e}", "WARN")

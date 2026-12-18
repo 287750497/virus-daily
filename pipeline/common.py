@@ -37,8 +37,8 @@ def settings():
     return load_json(os.path.join(ROOT, "config", "settings.json"), {})
 
 
-def http_fetch(url, cfg, headers=None, method="GET", body=None, allowed_host=None):
-    """带超时/退避重试的 HTTP；allowed_host 做域名白名单防绕过。"""
+def http_fetch(url, cfg, headers=None, method="GET", body=None, allowed_host=None, timeout=None):
+    """带超时/退避重试的 HTTP；allowed_host 做域名白名单防绕过。timeout 可覆盖 cfg 默认值（秒）。"""
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError(f"非法协议：{url}")
@@ -53,7 +53,7 @@ def http_fetch(url, cfg, headers=None, method="GET", body=None, allowed_host=Non
     req_headers = {"User-Agent": cfg.get("user_agent", "VirusDaily/1.0"), "Accept": "*/*"}
     if headers:
         req_headers.update(headers)
-    timeout = int(cfg.get("timeout", 15))
+    timeout = int(timeout or cfg.get("timeout", 15))
     retries = int(cfg.get("retries", 1))
     last = None
     for attempt in range(retries + 1):
