@@ -168,6 +168,11 @@ def openclaw_send(t, text):
         out = ((p.stdout or "") + (p.stderr or "")).strip()
         log(out[-800:])
         if p.returncode != 0:
+            # prepare failed = iLink context_token 过期，需真人给 bot 发一条消息刷新（程序无法自动）
+            if "prepare failed" in out:
+                raise RuntimeError(
+                    "⚠️微信 token 已过期：请在微信给 ClawBot 发任意一条消息刷新后再重推。"
+                    f"instabox 桥失败 exit={p.returncode}：{out[-300:]}")
             raise RuntimeError(f"instabox 桥失败 exit={p.returncode}：{out[-300:]}")
         return out[-120:]
     if not addr:

@@ -314,6 +314,23 @@ function htmlResponse(name, method) {
 
 // ---------- 路由 ----------
 export default {
+  // CF Cron 定时触发：UTC 整点跑采集，UTC 00:35 跑推送。
+  // GitHub Actions 自带 schedule 在高峰期会被跳过，这里用 CF 的定时器兜底。
+  async scheduled(controller, env, ctx) {
+    const now = new Date();
+    const utcHour = now.getUTCHours();
+    const utcMin = now.getUTCMinutes();
+    // 00:35 的 cron 触发推送；其余整点触发采集
+    const action = (utcHour === 0 && utcMin >= 35) ? "push" : "collect";
+    const label = action === "push" ? "CF定时·推送" : "CF定时·采集";
+    try {
+      const r = await triggerActions(env, action);
+      await appendLog(env, "定时", `${label} · ${r.msg}`, r.ok ? "ok" : "warn");
+    } catch (e) {
+      await appendLog(env, "定时", `${label} 异常：${String(e?.message || e).slice(0, 120)}`, "fail");
+    }
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;

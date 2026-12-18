@@ -13,6 +13,16 @@ custom_domain = true
 binding = "AUTH"
 id = "0eaee5ee1ff94b17bc848893f27b0535"
 
+# Workers AI：管理端未配置 AI Key 时，流水线经 /api/publish/ai-summary 用它兜底
+[ai]
+binding = "AI"
+
+# CF Cron 定时触发（比 GitHub Actions 自带 schedule 可靠，避免整点跳过）
+# 采集：UTC 0/4/8/12/16/20 整点（北京 8/12/16/20/0/4）
+# 推送：UTC 00:35（北京 08:35），晚于当天首轮采集
+[triggers]
+crons = ["0 */4 * * *", "35 0 * * *"]
+
 [vars]
 SESSION_DAYS = "7"
 MAX_FAILS = "5"
