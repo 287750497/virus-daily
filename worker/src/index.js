@@ -323,12 +323,15 @@ export default {
     // 00:35 的 cron 触发推送；其余整点触发采集
     const action = (utcHour === 0 && utcMin >= 35) ? "push" : "collect";
     const label = action === "push" ? "CF定时·推送" : "CF定时·采集";
-    try {
-      const r = await triggerActions(env, action);
-      await appendLog(env, "定时", `${label} · ${r.msg}`, r.ok ? "ok" : "warn");
-    } catch (e) {
-      await appendLog(env, "定时", `${label} 异常：${String(e?.message || e).slice(0, 120)}`, "fail");
-    }
+    // CF scheduled handler 必须用 waitUntil 包住异步操作，否则 handler 返回后 fetch/KV 写入会被提前取消
+    ctx.waitUntil((async () => {
+      try {
+        const r = await triggerActions(env, action);
+        await appendLog(env, "定时", `${label} · ${r.msg}`, r.ok ? "ok" : "warn");
+      } catch (e) {
+        await appendLog(env, "定时", `${label} 异常：${String(e?.message || e).slice(0, 120)}`, "fail");
+      }
+    })());
   },
 
   async fetch(request, env) {
